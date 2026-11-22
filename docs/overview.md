@@ -67,7 +67,7 @@ Kit は **Studio で作成・編集** し、Helper 経由で Hapbeat にデプ�
 | FIRE | `command` | Kit をデバイスに事前デプロイ → 短いコマンドを送るだけで再生。低遅延・安定 |
 | CLIP | `stream_clip` | WAV を PC からリアルタイムストリーミング。デプロイ不要、長尺対応 |
 
-詳細: [Fire と Clip の比較](/docs/unity-sdk/fire-vs-clip/)
+詳細: [Fire と Clip の比較](/docs/concepts/fire-vs-clip/)
 
 ## Group ID と Player 番号
 
