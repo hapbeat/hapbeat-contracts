@@ -8,6 +8,8 @@
 
 - `scene-recording.md` §3.5 `viewer-edits.json`（schema `scene-viewer-edits.schema.json`）: 人が Studio の Scene で発生ひとつずつに付けた強さ（`gain`）と時刻（`t`）を、記録（`viewer-data.json`）とは別に持つ。発生は記録の `name`・`t`・`hand` で指し（半フレーム以内）、再生する側が記録に重ねる。撮り直しは記録だけを作り直すので、上書きは残る。Studio は記録を書き換えない。§3.6 に Studio の版の置き場 `versions/`（本仕様の対象外）。`kit-format.md`・`cue-table.md` §9 の `app_gain` の部品に、上書きした `gain` を書いた（DEC-112）。
 
+- `cue-table.md`: 触覚の route に左右比 `pan`（−1..1、既定 0）と再生速度 `rate`（0.25..4、既定 1）、ループの cue の route に `panMap`・`rateMap`（`levelMap` と同じ形で、同じ入力から左右比・再生速度を決める）（§4.4・§5.4・§5.6・§6・§9）。効果音（sfx）には足さない。Event Map からの初版（§10）にも 4 つを足した（一覧の `events[]`、まとめる条件、route への写し、`panMap` / `rateMap` は強さと同じ入力の binding のときだけ）。schema `cue-table`・`cue-inventory` と fixture（DEC-113）。省略可能な項目の追加なので、1.0 の読み手（Studio 1.0・helper 1.0）は未知の項目として無視し（`versioning.md` §7.1）、左右比・再生速度を掛けずに鳴らす。Studio は未知の項目を保ったまま書き戻す（§2）。
+
 ### 修正
 
 - `scene-recording.md` §3.4（Studio の動作、参考）: 場面の一覧は記録の発生を 1 つずつ載せ、タイムラインのバーと 1 対 1 にする。`moment_rules` は使わない（あっても無視する。schema は変えない）（DEC-112）。

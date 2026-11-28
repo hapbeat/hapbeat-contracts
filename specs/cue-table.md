@@ -42,7 +42,8 @@ schema: [`schemas/cue-table.schema.json`](../schemas/cue-table.schema.json)（�
       "description": "...",
       "loop": false,                     // true = 続いて鳴る cue（撫でる、送りの音など）。§5.6
       "sfx": { "sound": "<Sound>", "volume": 0..2 } | null,
-      "haptics": [ { "clip": "<clip>", "at": "hand|both|pos_*", "gain": 0..2 } ],
+      // pan = 左右比（−1..1、既定 0）、rate = 再生速度（0.25..4、既定 1）。§4.4
+      "haptics": [ { "clip": "<clip>", "at": "hand|both|pos_*", "gain": 0..2, "pan": -1..1, "rate": 0.25..4 } ],
       "variants": { "<variant>": { ... } },          // §5.3
       "variation": { ... },                          // §5.4
       "distanceFalloff": { ... } | null,             // §5.5
@@ -87,6 +88,12 @@ schema: [`schemas/cue-table.schema.json`](../schemas/cue-table.schema.json)（�
 | `at` | string | 装着位置。§4.5 |
 | `gain` | number 0..2 | アプリの倍率（`app_gain` の部品。§9。必須。通常は 1） |
 | `levelMap` | object | ループの cue だけ。§5.6 |
+| `pan` | number −1..1 | 左右比（既定 0）。−1 = 左だけ、+1 = 右だけ。係数は [`sdk-multi-stream.md`](sdk-multi-stream.md) §5 の 4。触覚出力が 1 系統の機体では使われない（同 §6.15） |
+| `rate` | number 0.25..4 | clip の再生速度（既定 1）。周波数と長さが一緒に変わる（同 §5 の 11） |
+| `panMap` | object | ループの cue だけ。入力 → 左右比。§5.6 |
+| `rateMap` | object | ループの cue だけ。入力 → 再生速度。§5.6 |
+
+`pan`・`rate`・`panMap`・`rateMap` は触覚の route だけに書ける。効果音（sfx）には無い。
 
 ### 4.5 `at`（装着位置）
 
@@ -137,6 +144,7 @@ schema: [`schemas/cue-table.schema.json`](../schemas/cue-table.schema.json)（�
 
 - variant にも書ける（丸ごと上書き）。
 - ループの cue では `gainJitterDb` だけが効く。ループの途中で選び直さない。
+- 単発の cue の route の `rate`（§4.4）は、`rateJitterPct` の乱数の倍率と掛け合わせる。積は 0.25..4 に収める。
 
 ### 5.5 distanceFalloff（距離）
 
@@ -153,6 +161,13 @@ schema: [`schemas/cue-table.schema.json`](../schemas/cue-table.schema.json)（�
   - 点は 1〜16 個。input > 0 で昇順・重複なし。output は 0..4。
   - (0, intercept) と各点を input の順に結び、区間ごとに `y = y0 + (y1 − y0) · c((x − x0) / (x1 − x0))` で補間する（c は §8）。最後の点より大きい input は、最後の区間の両端を結ぶ傾きで直線に延ばす。出力は 0..4 に収める。
   - input 0 は常に 0。intercept 省略 = 0、curve 省略 = linear、levelMap 省略 = 出力は input そのもの。
+- `panMap` / `rateMap`（各 route、任意）: `levelMap` と同じ形 `{ "points", "intercept", "curve" }` で、同じ入力値から左右比・再生速度を決める。点の数・input の条件・補間と延長の規則は `levelMap` と同じ。
+  - `panMap`: output と intercept は −1..1（intercept の省略 = 0）。出力は −1..1 に収める。
+  - `rateMap`: output と intercept は 0.25..4（intercept の省略 = 1）。出力は 0.25..4 に収める。
+  - 「input 0 は常に 0」は当てない（入力 0 の間は鳴らないので、値は使われない）。
+  - 同じ route に `pan` と `panMap`、`rate` と `rateMap` を一緒に書かない。Map の無い route は、固定の `pan`・`rate`（省略 = 0 と 1）を使う。
+  - `at: "hand"` の route は、左右それぞれの手の入力値で別々に求める。
+- 記録の `<cue>:rate*` の列（[`scene-recording.md`](scene-recording.md) §2.1）は、ゲームがそのループに掛けた再生速度の倍率として、route の `rate`（か `rateMap` の出力）に掛ける。積は 0.25..4 に収める。
 
 ### 5.7 emit（自動発生）
 
@@ -170,8 +185,8 @@ schema: [`schemas/cue-table.schema.json`](../schemas/cue-table.schema.json)（�
 3. `sounds` の名前・`clip_gain`・`syncMs` が §3 / §4.2 に合い、`<Sound>.wav` が sound フォルダにある。
 4. cue と variant の名前が §3 に合う。
 5. sfx: `sound` と `sounds` は片方だけ。★が無いなら `alternates` が 1 つ以上。`sounds` は空でない。参照する音が `sounds` の名前の規則に合い、WAV がある。`volume` 0..2。`alternates` に同じ名前が 2 回出ない、★の音と重ならない。
-6. route: `clip` と `clips` は片方だけ。★が無いなら `alternates` が 1 つ以上。参照する clip が `clips` にあり、その `loop` が cue の `loop` と一致する。`at` が §4.5 の値。`gain` 0..2。`alternates` は `clips` の名前で、重複・★との重なりが無い。
-7. `levelMap` はループの cue の sfx / route にだけ書け、§5.6 の形に合う。
+6. route: `clip` と `clips` は片方だけ。★が無いなら `alternates` が 1 つ以上。参照する clip が `clips` にあり、その `loop` が cue の `loop` と一致する。`at` が §4.5 の値。`gain` 0..2。`pan` −1..1、`rate` 0.25..4。`pan` と `panMap`、`rate` と `rateMap` を一緒に書かない。`alternates` は `clips` の名前で、重複・★との重なりが無い。
+7. `levelMap` はループの cue の sfx / route に、`panMap`・`rateMap` はループの cue の route にだけ書け、§5.6 の形と範囲に合う。
 8. `variation` の値が §5.4 の範囲。`paired: true` なら、引き継ぎを含めて実際に鳴らす sfx がある（`null`・未定でない。★の音か控えがある）。★の音があるなら、★の素材を持つ各 route の数がその数とそろう。
 9. variant の `sfxVolume` / `hapticsGain` / `rampTo` は 0..2 で、引き継ぐ素材にだけ使う（自分の `sfx` を持つ variant に `sfxVolume` は書けない、自分の `haptics` を持つ variant に `hapticsGain` は書けない）。`rampTo` と `rampSteps` は、`sfx` か `haptics` の少なくとも一方を引き継ぐ variant にだけ書ける。`rampCurve` は `rampTo` と一緒に。`rampSteps` は 1〜64 個の 0..2 で、`rampTo` / `rampCurve` と同時に書かない。variant は `loop`・`emit`・`variants` を持てない。
 10. `distanceFalloff` は 0 ≤ nearCm < farCm、farGain 0..2、curve は §8。
@@ -202,6 +217,7 @@ t ∈ [0, 1] → [0, 1]:
 - WAV = 形（常にピーク約 −0.5 dBFS に正規化）、`clip_gain` = 素材の強さの補正（WAV と 2 つで 1 組）。
 - `app_gain` = 再生するアプリが掛ける倍率の積。cue 表では route の `gain`・sfx の `volume`、variant の `hapticsGain`・`sfxVolume`・ramp（`rampTo`・`rampSteps`）、`distanceFalloff`、`levelMap` の出力、`gainJitterDb` の乱数がその部品で、ゲームが発生ごとに掛ける倍率（SDK の API の `gain` 引数、Scene の記録の `events[].gain`。Studio が `viewer-edits.json` で上書きした発生はその `gain`）も掛ける。どれも名前は変えない。
 - 触覚の送る値は `clamp(clip_gain × app_gain, 0, 1)`（掛けるのは送る側だけ。本体は `clip_gain` を知らない）。音（sfx）も同じ式で、音の `clip_gain` に `app_gain` を掛ける。
+- route の左右比（`pan`・`panMap` の出力）は `app_gain` の部品ではない。送る値を、[`sdk-multi-stream.md`](sdk-multi-stream.md) §5 の 4 の係数で左右に分ける。再生速度（`rate`・`rateMap` の出力）は強さを変えない。
 - Studio の画面では、3 つの枠を「クリップ（素材）」「アプリ」「本体」と呼ぶ。素材の強さ（`clip_gain`）を変えるのは Studio のエディタ（Kit）で、Scene は `app_gain` の部品だけを変える。
 
 ### 9.1 素材の強さの元
@@ -272,6 +288,9 @@ schema: [`schemas/cue-inventory.schema.json`](../schemas/cue-inventory.schema.js
 | `wav` | | 触覚の WAV（プロジェクトのルートからの相対パス）。無い = 手元に素材が無い |
 | `clip_gain` | | 素材の強さの補正 0..1（Kit の manifest の `clip_gain`）。SDK の項目の `gain` には焼き込まず、別に書く。省略 = 1 |
 | `levelMap` | | ループの項目の入力 → 出力（§5.6 の形）。SDK の binding から直せたとき（§10.4 の 2） |
+| `pan` | | SDK の項目の左右比 −1..1。省略 = 0 |
+| `rate` | | SDK の項目の再生速度 0.25..4。省略 = 1 |
+| `panMap` / `rateMap` | | ループの項目の入力 → 左右比・再生速度（§5.6 の形と範囲）。SDK の binding から直せたとき（§10.4 の 2）。同じ項目に `pan` と `panMap`、`rate` と `rateMap` を一緒に書かない |
 | `where` | | この項目を鳴らす所（シーン・prefab の中の GameObject と trigger など）。空 = 見つからない（コードから鳴らしている場合がある） |
 | `note` | | 自由記述 |
 
@@ -290,7 +309,7 @@ schema: [`schemas/cue-inventory.schema.json`](../schemas/cue-inventory.schema.js
 
 まとめてよいのは、鳴り方が変わらないときだけ:
 
-1. 部位・部位のほかの宛先・`loop`・`gain`・WAV の中身・`clip_gain`・`levelMap` が全部同じ → route 1 つ。
+1. 部位・部位のほかの宛先・`loop`・`gain`・WAV の中身・`clip_gain`・`levelMap`・`pan`・`rate`・`panMap`・`rateMap` が全部同じ → route 1 つ（`pan`・`rate` は省略を 0・1 として比べる）。
 2. 左右の手首の組: 部位が `pos_l_wrist` の項目と `pos_r_wrist` の項目がどちらもあり、部位のほかは 1 と同じ → `at: "hand"` の route 1 つ。
 
 まとめられないとき:
@@ -307,6 +326,7 @@ schema: [`schemas/cue-inventory.schema.json`](../schemas/cue-inventory.schema.js
    - 宛先が全員（`target` が空）か、部位が決まらないとき、`wav` が無いとき: route を作らない。cue は `haptics` を未定（§5.1）にする。variant は `"haptics": []`（キーを書かないと元の cue の route を引き継いで、別の所で鳴るため）にし、`review.haptics` を `tentative` にする。どちらも初版の報告に書き、人が決める。
    - `gain` = 項目の `gain`。2 を超えたら 2 にする（警告）。
    - `levelMap` = 項目の `levelMap`（ループの cue のときだけ）。入力は、SDK の binding が曲線に渡す値（Unity は binding の `inputMin` を 0、`inputMax` を 1 に直し、0..1 に収めた値）。記録の `level`（scene-recording §5.2）も同じ物差しで書く。入力をそのまま出す形も `"points": [[1, 1]]` と書く。同じ項目に形の違う binding が複数あるときは書かず、警告する。
+   - `pan`・`rate` = 項目の `pan`・`rate`（省略・既定の 0・1 は書かない）。`panMap`・`rateMap` = 項目の `panMap`・`rateMap`（ループの cue のときだけ）。cue 表のループの入力は 1 つなので、`panMap` / `rateMap` は、その binding の入力（入力の種類・最小・最大）が強さの binding と同じとき（か、その項目の binding がそれ 1 つのとき）だけ書く。違うときは書かず、警告する。
 3. **clip**: 名前は cue の名前（variant は `<cue>_<variant>`）。clip のフォルダ（`hapbeat-scene.json` の `lib.paths.clips`）にその名前の WAV が中身の違うもので既にあるか、表にその名前の clip が既にあるときは、`_2`、`_3` … を付ける（名前は一覧の順に決める）。`clip_gain` = 項目の `clip_gain`（省略 = 1）、`loop` = cue の `loop`、`description` = `from <wav>`。WAV を clip のフォルダに `<clip>.wav` として写す（元が写す先と同じファイルなら写さない）。
 4. **variant**: `<cue>:<variant>` の項目は、その variant に自分の `haptics` を書く。元の cue の名前だけの項目が無ければ、元の cue の `haptics` は未定のまま。
 5. **review**: `haptics` を書いた cue と variant に `{ "haptics": "tentative" }`。
@@ -326,4 +346,4 @@ schema: [`schemas/cue-inventory.schema.json`](../schemas/cue-inventory.schema.js
 
 ### 10.7 初版の報告
 
-道具は、人が決める項目を一覧にして出す: 宛先が全員か部位の決まらない項目、WAV の無い項目、部位のほかの宛先の値、名前を変えた項目（§10.3）、`gain` を収めた項目、書かなかった `levelMap`、参照されていない map、`where` が空の項目。
+道具は、人が決める項目を一覧にして出す: 宛先が全員か部位の決まらない項目、WAV の無い項目、部位のほかの宛先の値、名前を変えた項目（§10.3）、`gain` を収めた項目、書かなかった `levelMap`・`panMap`・`rateMap`、参照されていない map、`where` が空の項目。

@@ -96,6 +96,18 @@
           "levelMap": {
             "$ref": "https://hapbeat.com/schemas/cue-table.schema.json#/$defs/levelMap"
           },
+          "pan": {
+            "$ref": "https://hapbeat.com/schemas/cue-table.schema.json#/$defs/pan"
+          },
+          "rate": {
+            "$ref": "https://hapbeat.com/schemas/cue-table.schema.json#/$defs/rate"
+          },
+          "panMap": {
+            "$ref": "https://hapbeat.com/schemas/cue-table.schema.json#/$defs/panMap"
+          },
+          "rateMap": {
+            "$ref": "https://hapbeat.com/schemas/cue-table.schema.json#/$defs/rateMap"
+          },
           "where": {
             "type": "array",
             "items": {
@@ -110,6 +122,22 @@
             "minLength": 1,
             "description": "the entry's map (maps[].id)"
           }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "pan",
+                "panMap"
+              ]
+            },
+            {
+              "required": [
+                "rate",
+                "rateMap"
+              ]
+            }
+          ]
         }
       }
     },

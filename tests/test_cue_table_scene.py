@@ -77,6 +77,17 @@ class CueTableTests(unittest.TestCase):
             (['cues', 'rub', 'haptics', 0, 'levelMap', 'points'], [[0, 1]]),
             (['cues', 'rub', 'haptics', 0, 'levelMap', 'points'], [[1, 5]]),
             (['cues', 'rub', 'haptics', 0, 'levelMap', 'curve'], 'smooth'),
+            (['cues', 'grab', 'haptics', 0, 'pan'], 1.5),
+            (['cues', 'grab', 'haptics', 0, 'rate'], 0.2),
+            (['cues', 'grab', 'haptics', 0, 'rate'], 5),
+            (['cues', 'rub', 'haptics', 0, 'pan'], 0),                  # pan next to panMap
+            (['cues', 'rub', 'haptics', 0, 'rate'], 1),                 # rate next to rateMap
+            (['cues', 'rub', 'haptics', 0, 'panMap', 'points'], [[1, 2]]),
+            (['cues', 'rub', 'haptics', 0, 'panMap', 'intercept'], -1.5),
+            (['cues', 'rub', 'haptics', 0, 'rateMap', 'points'], [[1, 0.1]]),
+            (['cues', 'rub', 'haptics', 0, 'rateMap', 'points'], [[0, 1]]),
+            (['cues', 'rub', 'haptics', 0, 'rateMap', 'intercept'], 0),
+            (['cues', 'rub', 'haptics', 0, 'rateMap', 'extra'], 1),
             (['cues', 'purr', 'emit', 'extra'], 1),
             (['cues', 'purr', 'emit', 'intervalSec'], 0.01),
             (['cues', 'footstep', 'variants', 'leave', 'rampTo'], 1),     # rampSteps with rampTo
@@ -93,6 +104,15 @@ class CueTableTests(unittest.TestCase):
         for path, value in cases:
             with self.subTest(path=path, value=value):
                 self.assertFalse(self.V.is_valid(changed(CUES, path, value)))
+
+    def test_pan_and_rate(self):
+        route = CUES['cues']['grab']['haptics'][0]
+        self.assertEqual((route['pan'], route['rate']), (-0.5, 1.25))
+        rub = CUES['cues']['rub']['haptics'][0]
+        self.assertIn('panMap', rub)
+        self.assertIn('rateMap', rub)
+        self.V.validate(changed(CUES, ['cues', 'rub', 'haptics', 0, 'panMap', 'intercept'], -1))   # pan may be negative
+        self.V.validate(changed(CUES, ['cues', 'rub', 'haptics', 0, 'rateMap', 'points'], [[0.5, 0.25], [1, 4]]))
 
     def test_undecided_and_none(self):
         self.assertNotIn('sfx', CUES['cues']['bite'])
@@ -280,6 +300,10 @@ class CueInventoryTests(unittest.TestCase):
             (['events', 0, 'clip_gain'], 1.5),
             (['events', 0, 'intensity'], 0.5),                          # the old name (DEC-103)
             (['events', 3, 'levelMap', 'points'], [[0, 1]]),
+            (['events', 3, 'rate'], 1),                                  # rate next to rateMap
+            (['events', 3, 'rateMap', 'points'], [[1, 8]]),
+            (['events', 4, 'pan'], -2),
+            (['events', 4, 'rate'], 0.1),
             (['maps', 0, 'referenced'], DELETE),
             (['schema_version'], 2),
         ]
