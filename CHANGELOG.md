@@ -2,6 +2,12 @@
 
 本 repo の版は [specs/versioning.md](specs/versioning.md) §3.7 に従う。major は全製品の major、minor は追加だけの仕様変更、patch は文言の修正である。1.0.0 までは tag を打たず、変更を「Unreleased」に積む。各項目には `versioning.md` §6 の分類（追加・破壊・修正）を付ける。
 
+## Unreleased
+
+### 追加
+
+- `sdk-multi-stream.md` §5.11 再生速度（playback rate、DEC-113）: 有限・loop の stream の source ごとの `rate`（0.25〜4.0、既定 1.0）。小数の読み位置を出力 1 frame あたり `rate` ずつ進め、隣り合う 2 frame を線形補間で読む。`rate` 1.0 では出力が bit 単位で今と同じ。差し替え（§6.14）で戻す位置は、送った block ごとに進めた量で数える。§7.13 に適合の確認を足した。プロトコルは変えない（送る側が PCM に掛ける）。
+
 ## 1.0.0 — 2026-11-06
 
 ### 追加

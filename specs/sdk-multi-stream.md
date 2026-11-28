@@ -113,6 +113,13 @@ rightGain = gain * (pan >= 0 ? 1 : 1 + pan)
    - 最後に §5.3 の飽和を 1 回だけ行う。hard clamp だけで過大な和を処理してはならない。
 9. **入力 resample**: 16,000 Hz 以外の入力は、少なくとも線形補間で変換する（最近傍は不可）。
 10. mix block の長さ（例: 10 ms / 256 frame）と send-ahead は実装依存とするが、§5.7 / §5.8 はどの block 長でも満たす。
+11. **再生速度（playback rate）**: 有限・loop の source は、source ごとの再生速度 `rate`（0.25〜4.0、既定 1.0。範囲の外は収める）を持つ。mixer は、§5.2 の形式へ正規化した source の PCM を、読み位置（小数を含む frame）を出力 1 frame あたり `rate` ずつ進めながら、隣り合う 2 frame の線形補間で読む（最近傍は不可）。周波数と長さが一緒に変わる（`rate` 2 = 周波数 2 倍・長さ半分）。gain と pan（§5.3）は、読んだ後の値に掛ける。
+    - `rate` が 1.0 の間、読み位置は整数の frame に留まり、出力は再生速度の機能が無い実装と bit 単位で同じになる。
+    - 再生中の変更は、次の mix block の先頭から効く。読み位置は引き継ぎ、飛ばさない。block の中での `rate` の補間は求めない。
+    - loop の source は、読み位置が末尾を越えたら source の長さで折り返し、末尾の frame と先頭の frame の間も補間する。有限 source は、読み位置が末尾に達した時点で完了とし、最後の frame の先は補間しない（最後の frame の値を使う）。
+    - §5.6 の endpoint ごとの cursor、§6.10 の完了、§6.14 の差し替えで戻す位置は、この読み位置で数える。差し替えでは、送った block ごとに進めた量だけ戻す（block 数 × block 長ではない）。
+    - live push source には適用しない。
+    - PLAY コマンド（`message-format.md` §0x01）で鳴らす Kit の clip には適用しない（stream の source だけ）。
 
 ## 6. Lifecycle
 
@@ -188,6 +195,7 @@ rightGain = gain * (pan >= 0 ? 1 : 1 + pan)
     END と新しい世代の BEGIN の後に作り直したブロックが続き、新しい source は先頭から入る。条件を満たさない
     場合と Stream Gen 1 の endpoint では、session は変わらず次の未送信のブロックから混ざる。
 12. **[1.x]** `haptic_channels` が 1 の endpoint では、pan を付けた source でも左右の PCM が同じになる（§6.15）。
+13. **[1.x]** `rate` 1.0 の出力は、再生速度を設定しない場合と bit 単位で同じ。`rate` 2.0 の 100 Hz の正弦波 source は 200 Hz・半分の長さで、0.5 では 50 Hz・2 倍の長さで出る。loop の source で再生中に `rate` を変えても、block 境界で読み位置が連続する（隣り合うサンプルの差が、変更の前後それぞれの定常の最大差を大きく超えない）。
 
 共通 fixture は `../fixtures/sdk-multi-stream-routing.json` を用いる。
 
