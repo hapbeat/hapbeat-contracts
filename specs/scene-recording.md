@@ -21,9 +21,9 @@ schema: [`schemas/scene-session.schema.json`](../schemas/scene-session.schema.js
 
 - `<プロジェクト>` はゲームのプロジェクトのルート（Unreal は `.uproject` のあるフォルダ、Unity は `Assets` の親）。`Saved/` はバージョン管理と、エンジンの資産取り込みの対象外にする。
 - Studio は `Saved/HapticViewer/` だけを読み、cue 表と WAV は `viewer-lib.json` の `paths` から読み書きする。
-- Studio は記録（`viewer-lib.json`・`viewer-data.json`・映像）を書き換えない。人が発生ひとつずつに付けた強さと時刻は `viewer-edits.json`（§3.5）に書き、再生する側が記録に重ねる。撮り直し（`hapbeat-helper scene build`）は記録だけを作り直し、`viewer-edits.json` には触れない。
+- Studio は記録（`viewer-lib.json`・`viewer-data.json`・映像）を書き換えない。`kind` が `video` のプロジェクト（下の「動画のプロジェクト」）で、人が発生ひとつずつに付けた強さと時刻は `viewer-edits.json`（§3.5）に書き、再生する側が記録に重ねる。`kind` が `game` のプロジェクトでは、Scene で直した強さは cue 表の倍率（イベントと variant）に入り、ゲームへ取り込まれる（§3.5）。撮り直し（`hapbeat-helper scene build`）は記録だけを作り直し、`viewer-edits.json` には触れない。
 - 記録する側が `session.json` を直接書いてもよい（§5 のログを使わない）。その場合も `hapbeat-helper scene check` で §7 の突き合わせができる。
-- **動画のプロジェクト**: ゲームの記録を使わず、ある映像（スポーツの中継、VR デモの画面収録など）に触覚を付けるときも、同じ配置（`<プロジェクト>/Saved/HapticViewer/` と §3 の形式）を使う。`viewer-data.json` は記録の出力ではなく、人や AI が書く原本になる。そのプロジェクトでは `Saved/HapticViewer/` の JSON をバージョン管理に入れ、映像は権利と大きさに応じて入れない。
+- **動画のプロジェクト**: ゲームの記録を使わず、ある映像（スポーツの中継、VR デモの画面収録など）に触覚を付けるときも、同じ配置（`<プロジェクト>/Saved/HapticViewer/` と §3 の形式）を使う。`viewer-data.json` は記録の出力ではなく、人や AI が書く原本になる。そのプロジェクトでは `viewer-lib.json` に `"kind": "video"` と書き（§3.1）、`Saved/HapticViewer/` の JSON をバージョン管理に入れ、映像は権利と大きさに応じて入れない。
 
 ## 2. 記録（`session.json`）
 
@@ -102,6 +102,7 @@ Studio はこの列名からループの cue とレイヤーを組み立てる�
 | `moment_rules` | | 制限なし | 使わない（Studio 1.0 までは場面の一覧の数を絞っていた。今は発生を一覧から落とさないので、あっても無視する。§3.4）。形は `{ "max": { "<cue>": n }, "min_gap_s": { "<cue>": s }, "default_max": n or null }`。cue の指定は下の注を参照 |
 | `import_command` | | なし | 「ゲームへ取り込み」に表示するコマンド |
 | `record_command` | | なし | 「録画」に表示するコマンド |
+| `kind` | | `"game"` | プロジェクトの種類。`"game"`: ゲームの記録を確かめ、cue 表をゲームへ取り込む。`"video"`: 映像に触覚を付ける（§1 の動画のプロジェクト）。再生する側が、記録と `viewer-edits.json`（§3.5）をそのまま鳴らす |
 
 - `families[].cues`・`ticks`・`moment_rules` のキーには `<cue>` か `<cue>:<variant>` を書く。`<cue>` はその cue と全 variant に当たり、`<cue>:<variant>` はその variant だけに当たる。両方に当たるときは `<cue>:<variant>` を使う。
 
@@ -120,7 +121,7 @@ Studio はこの列名からループの cue とレイヤーを組み立てる�
 ```
 
 - `events[].t` = `frame / fps`（秒）。`name` は §2 の `cue`。`hand` / `gain` / `dist` / `note` は §2 と同じ。
-- 再生する側は、`viewer-edits.json`（§3.5）があれば、その上書きを重ねてから使う。
+- `kind` が `video` のプロジェクト（§3.1）では、再生する側は、`viewer-edits.json`（§3.5）があれば、その上書きを重ねてから使う。
 - cue ごとに事前に切り出した動画は持たない。場面の一覧は Studio が発生時刻から作る（§3.4）。
 
 #### 3.2.1 `chapters`（任意）
@@ -153,6 +154,8 @@ Studio はこの列名からループの cue とレイヤーを組み立てる�
 
 人が Studio の Scene で、発生ひとつずつに付けた強さと時刻。記録とは別に持ち、記録の値の代わりに使う。
 
+`kind` が `video` のプロジェクト（§3.1）だけで使う。`kind` が `game` のプロジェクトでは、Studio は書かず、再生する側は重ねない（ファイルがあっても読まない。消さない）。上書きの宛先は記録の中の時刻で、ゲームにはその時刻が無い（プレイのたびに時刻も回数も変わる）。ゲームに入れられるのは、イベントの名前と variant の名前で区別できる値（cue 表）までである。ある発生だけを変えるときは、その発生を別の variant にする（[`cue-table.md`](cue-table.md) §5.3）。
+
 ```jsonc
 {
   "schema_version": 1,
@@ -176,8 +179,8 @@ Studio はこの列名からループの cue とレイヤーを組み立てる�
 - 当てはまる発生が無い上書き（撮り直しで発生が無くなった・時刻が変わったもの）は使わない。消さずに残し、Studio が数を見せて、人が消す。
 - 記録の発生（`events`）だけに当てる。ループの cue の入力値（`levels`）と、cue 表の `emit`（[`cue-table.md`](cue-table.md) §5.7）が作る発生には当てない。
 - `t` を変えた発生は、新しい時刻で鳴り、場面の一覧（§3.4）にも新しい時刻で入る。
-- 書くのは Studio だけで、ファイルを丸ごと書き直す。記録する側と `hapbeat-helper` は書かず、消さない（`scene check` は読まない）。動画のプロジェクト（§1）では、ほかの JSON と一緒にバージョン管理に入れる。
-- 再生する側（Studio の Scene・プレイヤー・映像を書き出す道具）は、このファイルを重ねる。重ねないと、Studio で聞いた強さと違って鳴る。
+- 書くのは Studio だけで、ファイルを丸ごと書き直す。記録する側と `hapbeat-helper` は書かず、消さない（`scene check` は、`kind` が `game` のプロジェクトにこのファイルの上書きがあるときに警告を出すためだけに読む）。動画のプロジェクト（§1）では、ほかの JSON と一緒にバージョン管理に入れる。
+- `kind` が `video` のプロジェクトでは、再生する側（Studio の Scene・プレイヤー・映像を書き出す道具）は、このファイルを重ねる。重ねないと、Studio で聞いた強さと違って鳴る。
 
 ### 3.6 その他のファイル
 

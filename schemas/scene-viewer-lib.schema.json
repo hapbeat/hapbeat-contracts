@@ -168,6 +168,14 @@
     },
     "record_command": {
       "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "game",
+        "video"
+      ],
+      "default": "game",
+      "description": "Project kind (specs/scene-recording.md section 3.1). game: Scene edits go into the cue table (event / variant multipliers); viewer-edits.json is not used. video: haptics for a video; players apply viewer-edits.json."
     }
   },
   "$defs": {

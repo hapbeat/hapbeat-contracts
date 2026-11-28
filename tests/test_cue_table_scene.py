@@ -123,7 +123,7 @@ class CueTableTests(unittest.TestCase):
 class SceneTests(unittest.TestCase):
     def test_valid(self):
         VALIDATORS['scene-session'].validate(SCENE['session'])
-        for key in ('viewer_lib_minimal', 'viewer_lib_layers'):
+        for key in ('viewer_lib_minimal', 'viewer_lib_layers', 'viewer_lib_video'):
             VALIDATORS['scene-viewer-lib'].validate(SCENE[key])
         VALIDATORS['scene-viewer-data'].validate(SCENE['viewer_data'])
 
@@ -154,6 +154,16 @@ class SceneTests(unittest.TestCase):
                  {'start': 150, 'end': 240, 'label': 'take 2'}]
         VALIDATORS['scene-session'].validate(changed(SCENE['session'], ['takes'], takes))
 
+    def test_kind(self):
+        v = VALIDATORS['scene-viewer-lib']
+        self.assertNotIn('kind', SCENE['viewer_lib_minimal'])                 # no kind = game (section 3.1)
+        self.assertEqual(SCENE['viewer_lib_video']['kind'], 'video')
+        for kind in ('game', 'video'):
+            with self.subTest(kind=kind):
+                v.validate(changed(SCENE['viewer_lib_minimal'], ['kind'], kind))
+                VALIDATORS['scene-session'].validate(changed(SCENE['session'], ['lib', 'kind'], kind))   # session.lib is viewer-lib
+        self.assertFalse(VALIDATORS['scene-session'].is_valid(changed(SCENE['session'], ['lib', 'kind'], 'movie')))
+
     def test_variant_references(self):
         lib = changed(SCENE['viewer_lib_minimal'], ['ticks'], ['footstep', 'footstep:approach'])
         lib['moment_rules'] = {'max': {'footstep:approach': 2}, 'min_gap_s': {'roar': 1.5}}
@@ -163,7 +173,7 @@ class SceneTests(unittest.TestCase):
     def test_viewer_rejects(self):
         lib, data = VALIDATORS['scene-viewer-lib'], VALIDATORS['scene-viewer-data']
         for path, value in [(['at'], ['hand', 'wrist']), (['families'], [{'label': 'x', 'color': 'red', 'cues': []}]),
-                            (['layers', 0, 'level'], [0])]:
+                            (['layers', 0, 'level'], [0]), (['kind'], 'Game'), (['kind'], 'replay'), (['kind'], None)]:
             with self.subTest(path=path):
                 self.assertFalse(lib.is_valid(changed(SCENE['viewer_lib_layers'], path, value)))
         for path, value in [(['video'], DELETE), (['events', 0, 't'], -0.5), (['frames'], 0)]:

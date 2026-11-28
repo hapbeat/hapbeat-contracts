@@ -39,7 +39,15 @@
     "paths": { "cues": "cues.json", "clips": "clips", "sounds": "sounds" },
     "at": ["hand", "pos_neck"],
     "loop_at": ["hand"],
-    "layers": [{ "cue": "feed_loop", "level": [0, 1], "rate": [2, 3], "colors": ["#4ea1ff", "#ff8a3d"] }, { "cue": "cut_loop", "level": [4, 4], "rate": null, "colors": ["#aaaaaa"] }]
+    "layers": [{ "cue": "feed_loop", "level": [0, 1], "rate": [2, 3], "colors": ["#4ea1ff", "#ff8a3d"] }, { "cue": "cut_loop", "level": [4, 4], "rate": null, "colors": ["#aaaaaa"] }],
+    "kind": "game"
+  },
+  "viewer_lib_video": {
+    "schema_version": 1,
+    "title": "Video",
+    "project_name": "video",
+    "paths": { "cues": "cues.json", "clips": "clips", "sounds": "sounds" },
+    "kind": "video"
   },
   "viewer_data": {
     "schema_version": 1,

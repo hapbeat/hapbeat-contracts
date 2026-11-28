@@ -215,7 +215,7 @@ t ∈ [0, 1] → [0, 1]:
 
 - 式は [`kit-format.md`](kit-format.md)「強さの式（正本）」: `output = clip × app_gain × device_volume`、`clip = WAV × clip_gain`。
 - WAV = 形（常にピーク約 −0.5 dBFS に正規化）、`clip_gain` = 素材の強さの補正（WAV と 2 つで 1 組）。
-- `app_gain` = 再生するアプリが掛ける倍率の積。cue 表では route の `gain`・sfx の `volume`、variant の `hapticsGain`・`sfxVolume`・ramp（`rampTo`・`rampSteps`）、`distanceFalloff`、`levelMap` の出力、`gainJitterDb` の乱数がその部品で、ゲームが発生ごとに掛ける倍率（SDK の API の `gain` 引数、Scene の記録の `events[].gain`。Studio が `viewer-edits.json` で上書きした発生はその `gain`）も掛ける。どれも名前は変えない。
+- `app_gain` = 再生するアプリが掛ける倍率の積。cue 表では route の `gain`・sfx の `volume`、variant の `hapticsGain`・`sfxVolume`・ramp（`rampTo`・`rampSteps`）、`distanceFalloff`、`levelMap` の出力、`gainJitterDb` の乱数がその部品で、ゲームが発生ごとに掛ける倍率（SDK の API の `gain` 引数、Scene の記録の `events[].gain`。`kind` が `video` の Scene のプロジェクトで Studio が `viewer-edits.json` で上書きした発生はその `gain`。`kind` が `game` のプロジェクトでは上書きを使わず、Scene で直した強さは route の `gain`・sfx の `volume`・variant の倍率に入る。[`scene-recording.md`](scene-recording.md) §3.5）も掛ける。どれも名前は変えない。
 - 触覚の送る値は `clamp(clip_gain × app_gain, 0, 1)`（掛けるのは送る側だけ。本体は `clip_gain` を知らない）。音（sfx）も同じ式で、音の `clip_gain` に `app_gain` を掛ける。
 - route の左右比（`pan`・`panMap` の出力）は `app_gain` の部品ではない。送る値を、[`sdk-multi-stream.md`](sdk-multi-stream.md) §5 の 4 の係数で左右に分ける。再生速度（`rate`・`rateMap` の出力）は強さを変えない。
 - Studio の画面では、3 つの枠を「クリップ（素材）」「アプリ」「本体」と呼ぶ。素材の強さ（`clip_gain`）を変えるのは Studio のエディタ（Kit）で、Scene は `app_gain` の部品だけを変える。
