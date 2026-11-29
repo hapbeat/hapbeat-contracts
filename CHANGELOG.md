@@ -12,6 +12,7 @@
 
 ### 修正
 
+- 送る強さを 1 で頭打ちにしない（DEC-116。DEC-103 の送る値の `clamp(…, 0, 1)` を改める）: PLAY の `gain` と stream の source gain は `clip_gain × app_gain` で、0 以上の有限の値（NaN・無限・負は 0）。1 = Kit で決めた大きさ、1 を超えるとそれより大きい。本体は clamp せず出力段で飽和する。PLAY と stream で同じ値・同じ大きさ（`kit-format.md`・`message-format.md`・`sdk-multi-stream.md`・`cue-table.md` §9・`helper-streaming.md`・`device-addressing.md`・`mqtt-transport.md`）。STREAM_BEGIN の `gain`（1.0 を送る）と Helper の 0〜1 の検査は変えない。
 - `kit-install-protocol.md`: `INSTALL_BEGIN`・`KIT_DELETE` の ACK を 30 秒待ち、応答の `seq` を照合する（音声領域の消去は書いた量 1 MB あたり約 2 秒）。`KIT_LIST_RESPONSE`（kit_count は uint16、total_size は無い）と `SPACE_RESPONSE`（`fs_total`・`fs_used`・`audio_total`・`audio_used`）をファームの実装に合わせた。§9 の上書きは退避しない（`.bak` は実装されていない）。
 
 ## 1.0.0 — 2026-11-06
@@ -44,7 +45,6 @@
 
 ### 修正
 
-- 送る強さを 1 で頭打ちにしない（DEC-116。DEC-103 の送る値の `clamp(…, 0, 1)` を改める）: PLAY の `gain` と stream の source gain は `clip_gain × app_gain` で、0 以上の有限の値（NaN・無限・負は 0）。1 = Kit で決めた大きさ、1 を超えるとそれより大きい。本体は clamp せず出力段で飽和する。PLAY と stream で同じ値・同じ大きさ（`kit-format.md`・`message-format.md`・`sdk-multi-stream.md`・`cue-table.md` §9・`helper-streaming.md`・`device-addressing.md`・`mqtt-transport.md`）。STREAM_BEGIN の `gain`（1.0 を送る）と Helper の 0〜1 の検査は変えない。
 - `stream-session-v2.md` を `stream-session.md` に改名し、「v1 / v2」を Stream Gen 1（セッションなし方式）/ Stream Gen 2（セッション方式）に改めた。fixture `stream-session-v2.json` は各 SDK のテストが参照しているため名前を変えていない。
 - `message-format.md`: パケットの上限（送信側 1472 bytes 以下、受信側 1500 bytes まで）、BEGIN は 28 bytes 以上で target は NUL を含め 64 bytes 以内、STREAM 系の seq の扱い。
 - `stream-session.md`: lease の追い出しは最後の PING が最も古いもの、greater END の意図、DATA は 1 byte 以上の音声を持つ、前提（同時に 1 session、PING と stream は同じ socket）。
