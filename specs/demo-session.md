@@ -134,7 +134,7 @@ session mode の runtime は、demo 固有の完了イベントで、体験者�
 
 ## リモコンへのプリセット受け渡し（QR / リンク）
 
-Web のデモ紹介ページ（devtools-site のショーケース）で組んだ plan を、Android リモコン（`hapbeat-demos/android/demo-remote`）経由で Hub のプリセット 1〜3 に書き込むための形式。リモコンは取り込んだプリセットを Demo Switch の `PRESET_SET`（[Hub presets](demo-switch-control.md#hub-presets)）で Hub の枠へ書き込む。Hub が前面にないときは、書き込むまでリモコン内に「未書き込み」として保持する。ページから LAN 内の端末へ直接送る方式は採らない（HTTPS のページから `http://<LAN の IP>` への送信はブラウザが制限するため）。
+Web のデモ紹介ページ（devtools-site のショーケース）で来場者が組んだ plan（希望順のプレイリスト）を、Android リモコン（`hapbeat-demos/android/demo-remote`）に渡して、そのまま session として始めるための形式。Hub のプリセット 1〜3 はスタッフがあらかじめ作る本番用なので、取り込みでは書き換えない。リモコンは取り込んだ内容をリモコン内の「QR の取り込み」枠（1 つ。取り込むたびに入れ替わる）に保存し、開始は Hub に保存しない plan の起動（Demo Switch の `HUB_START`（[Hub start](demo-switch-control.md#hub-start)）、または「Hub を外部から起動してセッションを始める」の `steps`）で行う。ページから LAN 内の端末へ直接送る方式は採らない（HTTPS のページから `http://<LAN の IP>` への送信はブラウザが制限するため）。
 
 - ペイロード: JSON 1 個。UTF-8 で最大 **700 bytes**（QR を誤り訂正 M で読みやすい大きさに保つため）。Schema: [`demo-remote-preset.schema.json`](../schemas/demo-remote-preset.schema.json)。例: [`sample-demo-remote-preset.json`](../fixtures/sample-demo-remote-preset.json)。
   ```json
@@ -153,9 +153,10 @@ Web のデモ紹介ページ（devtools-site のショーケース）で組ん�
 - 受け取り側（リモコン）の規則:
   - デコードの前にトークンを検査する（`v1.` で始まる、937 文字以下、`=`・`+`・`/` などの許可外の文字を含まない）。base64url をデコードしたバイト列は、不正な UTF-8 を置き換えずに拒否する。そのうえで schema と重複キーを検査する。
   - `demo_id` は端末内の許可リスト（Hub に渡せる demo）で検証し、1 つでも外れたら全体を拒否して、外れた `demo_id` を表示する。
-  - 取り込む前に、名前と demo の並び（options を含む）を確認画面で見せ、利用者の承認を得る。取り込みだけで Hub やセッションを起動しない（書き込み後の開始は利用者の別操作）。
+  - 取り込む前に、名前と demo の並び（options を含む）を確認画面で見せ、利用者の承認を得る。読み取っただけで Hub やセッションを起動しない（開始は確認画面か「QR の取り込み」枠での利用者の操作）。
   - 取り込んだ step は `options` と `retry` を含めて保存し、Hub に渡すときは検証済みの値から JSON を組み立て直す（受け取った文字列をそのまま使わない）。`name` は表示と保存にだけ使い、コマンドや JSON の組み立てに入れない。Hub へのコマンドに値を埋め込む実装（adb の `am start ... '<json>'` 等）は、pattern の検証に加えて、シェルの引用を正しくエスケープする。
-  - 取り込む各プリセットについて、書き込む Hub の枠（1〜3）を利用者が選ぶ。中身のある枠には上書きになることを明示する。書き込みは `PRESET_SET`（`visible` は true）で行う。Hub が前面でない・応答しないときは、取り込んだプリセットをリモコン内に「未書き込み」として保存し（アプリを閉じても残す）、Hub が前面になったあとの利用者の操作で書き込む。書き込めたものはリモコンから消す。未書き込みのプリセットも、書き込む前に中身を確認・削除できる。
+  - 承認した取り込みは、リモコン内の「QR の取り込み」枠に保存する（アプリを閉じても残る。次の取り込みで入れ替わる。利用者が削除できる）。Hub のプリセット 1〜3 には書き込まない。
+  - 開始するときは、プレイリストの先頭から、利用者（スタッフ）が選んだ本数（混み具合に合わせて 3・4・すべて など）までを 1 つの plan として渡す。枠には並びを全部残し、本数は開始のときに当てる。確認画面では、始める分と今回は入らない分を見分けられるように示す。
 
 ## デモごとの設定
 
@@ -173,7 +174,7 @@ Web のデモ紹介ページ（devtools-site のショーケース）で組ん�
 
 - Hub は自身の `demo_id` を `demo_hub` とし、descriptor を持たない。
 - ticket なしで起動された場合は待機 / plan 編集画面。`index == len(steps)` の ticket で起動された場合は終了画面（ヘッドセットを外す案内と、同じ plan での再開操作）を出す。
-- Hub はプリセット 1〜3 を持つ。各プリセットは名前（空可）、トップ画面に出すか（`visible`）、steps を持ち、Hub の管理画面と、Demo Switch の [Hub presets](demo-switch-control.md#hub-presets)（リモコンからの読み書き・開始）で変更する。リモコンが取り込んだプリセット（上の QR / リンク）は `PRESET_SET` で Hub の枠へ書き込む。
+- Hub はプリセット 1〜3 を持つ。各プリセットは名前（空可）、トップ画面に出すか（`visible`）、steps を持ち、Hub の管理画面と、Demo Switch の [Hub presets](demo-switch-control.md#hub-presets)（リモコンからの読み書き・開始）で変更する。リモコンが取り込んだプリセット（上の QR / リンク）は Hub の枠に書き込まず、保存しない plan として始める。
 - Hub 全体の設定（`haptics_ui`、`recenter_ui`、`hand_style`、`narration_volume`、`haptics_delivery`、スタッフ待機モード、トップに出すデモのタイル）は、Hub の管理画面と Demo Switch の [Hub settings](demo-switch-control.md#hub-settings) で、[デモごとの設定](#デモごとの設定) は管理画面と [Demo settings](demo-switch-control.md#demo-settings) で変更する。管理画面を閉じる・終了画面の操作（トップへ、最初から）は `CONTROL` の `hub_top` / `hub_replay` でもできる。Hub の管理画面でできることは、端末の宛先（adb で書く）を除いてすべてリモコンからもできる。
 - plan の保存形式と編集 UI は Hub 実装に委ねる。
 
