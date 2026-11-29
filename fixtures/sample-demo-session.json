@@ -236,6 +236,22 @@
     ],
     "options": []
   },
+  "descriptor_stream_only": {
+    "version": 1,
+    "demo_id": "trex-encounter",
+    "title": {
+      "ja": "T-Rex エンカウンター",
+      "en": "T-Rex Encounter"
+    },
+    "minutes": 3,
+    "supports": {
+      "haptics_toggle": true
+    },
+    "haptics_delivery": [
+      "stream"
+    ],
+    "options": []
+  },
   "ticket": {
     "version": 1,
     "session_id": "0f3a9c2e7b1d4a56",
@@ -278,6 +294,14 @@
         "title": "FPS",
         "package": "jp.hapbeat.fps",
         "activity": "com.unity3d.player.UnityPlayerGameActivity",
+        "options": {},
+        "retry": false
+      },
+      {
+        "demo_id": "trex-encounter",
+        "title": "T-Rex",
+        "package": "com.hapbeat.trexencounter",
+        "activity": "com.epicgames.unreal.GameActivity",
         "options": {},
         "retry": false
       }

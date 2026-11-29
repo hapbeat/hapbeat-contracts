@@ -25,6 +25,7 @@ class DescriptorTests(unittest.TestCase):
         DESCRIPTOR.validate(FIXTURES['descriptor_trex'])
         DESCRIPTOR.validate(FIXTURES['descriptor_boxing'])
         DESCRIPTOR.validate(FIXTURES['descriptor_fire'])
+        DESCRIPTOR.validate(FIXTURES['descriptor_stream_only'])
 
     def test_defaults_and_when_reference_declared_values(self):
         for key in ('descriptor_volley', 'descriptor_trex', 'descriptor_boxing'):
@@ -52,6 +53,10 @@ class DescriptorTests(unittest.TestCase):
 
     def test_haptics_delivery(self):
         self.assertEqual(FIXTURES['descriptor_fire']['haptics_delivery'], ['stream', 'fire'])
+        # ticket_fire mixes a fire demo with a stream-only one (key present): the Hub may write fire.
+        steps = {s['demo_id'] for s in FIXTURES['ticket_fire']['steps']}
+        self.assertEqual(steps, {FIXTURES['descriptor_fire']['demo_id'], FIXTURES['descriptor_stream_only']['demo_id']})
+        self.assertEqual(FIXTURES['descriptor_stream_only']['haptics_delivery'], ['stream'])
         for value in (['stream'], ['fire'], ['fire', 'stream']):
             DESCRIPTOR.validate(dict(FIXTURES['descriptor_trex'], haptics_delivery=value))
         for value in ([], ['clip'], ['fire', 'fire'], 'fire', [1]):

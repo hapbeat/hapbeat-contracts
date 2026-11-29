@@ -20,7 +20,7 @@ Quest 上の独立 demo runtime（Unity / Unreal の別 APK）を、体験者が
 - `scope`（任意、既定 `session`）は option の種類。`session` は体験ごとに選ぶもの（プリセットや plan の step が持つ）。`device` はその端末でのデモごとの調整（例: Boxing の触覚の強さ `haptics_db`）で、step は持たず、Hub の「デモごとの設定」から ticket に入る（下の [デモごとの設定](#デモごとの設定)）。
 - `supports.haptics_toggle` が true の demo は、実行中の触覚 ON/OFF（下記）を実装する。
 - `minutes` は 1 step の目安時間（分、表示用）。
-- `haptics_delivery`（任意）は、その demo が対応する触覚の送り方の配列（`"stream"` と `"fire"`、重複なし。例 `["stream","fire"]`）。省略は `["stream"]` と同じ。`fire` を含む demo だけが、下の [触覚の送り方](#触覚の送り方) の `fire` を受け取る。
+- `haptics_delivery`（任意）は、その demo が対応する触覚の送り方の配列（`"stream"` と `"fire"`、重複なし。例 `["stream","fire"]`）。**キーがあること**は、その runtime が ticket の最上位の `haptics_delivery` を受け取れる（拒否しない）ことを表す。配列に `fire` があることは、fire を実際に使えることを表す。`["stream"]` は「受け取れるが、常にストリーム」。キーが無い demo は、この項目を含む ticket を拒否する古い runtime として扱う（下の [触覚の送り方](#触覚の送り方)）。
 
 Hub は package / activity を **descriptor から取らない**。PackageManager で launcher activity を列挙し、各 package の assets から descriptor を読めたものだけをカタログに載せ、起動先 component は PackageManager の解決結果を使う。
 
@@ -181,7 +181,8 @@ Unity と Unreal のデモで、ナレーションが同じ大きさに聞こえ
 
 - 値: `stream`（既定。すべての触覚をストリーム）/ `fire`（本体に保存したクリップのうち、ループせず再生中に強さを変えない単発を PLAY で鳴らし、それ以外はストリームのまま）。どのクリップを PLAY にするかは各 runtime（SDK と demo が持つ FIRE 表）が決め、ticket は運ばない。
 - Hub は管理画面と [Hub settings](demo-switch-control.md#hub-settings) で値を決め、端末に保存する（既定 `stream`）。
-- Hub は ticket の最上位の `haptics_delivery` を、値が `fire` で、かつ ticket の **すべての** step の descriptor が `haptics_delivery` に `fire` を含むときだけ書く。それ以外（値が `stream`、または `fire` を宣言しない demo を 1 つでも含む）は書かない。ticket は session のすべての step に渡り、この項目を知らない古い runtime は未知の最上位の項目を含む ticket を丸ごと拒否するため。`fire` を宣言しない step を含む plan は、全体がストリームになる（Hub は警告ログを出す）。
-- runtime は ticket で受け取った値を端末内（アプリの保存領域）に保存し、ticket なしで起動されたとき（Quest のアプリ一覧、Demo Switch の `SWITCH`）も保存した値を使う（無ければ `stream`）。ticket に `haptics_delivery` が無いときは `stream` を保存する（Hub でストリームに戻すと、次の起動から戻る）。保存するのは送り方の値だけで、session mode は永続化しない（「受け取り」の 2）。
+- Hub は ticket の最上位に `"haptics_delivery":"fire"` を、次のすべてを満たすときだけ書く: Hub の設定が `fire`、ticket の **すべての** step の descriptor に `haptics_delivery` のキーがある（値は問わない）、少なくとも 1 つの step の descriptor が `fire` を含む。それ以外は書かない。ticket は session のすべての step に渡り、この項目を知らない古い runtime（descriptor にキーが無い）は未知の最上位の項目を含む ticket を丸ごと拒否するため。キーの無い demo を 1 つでも含む plan は、全体がストリームになる（Hub は警告ログを出す）。
+- `fire` の ticket を受け取った runtime のうち、descriptor が `fire` を含むものだけが fire を使う。`["stream"]` の runtime は値を検証して受け取り、ストリームのまま動く（保存もしない）。
+- `fire` を宣言した runtime は ticket で受け取った値を端末内（アプリの保存領域）に保存し、ticket なしで起動されたとき（Quest のアプリ一覧、Demo Switch の `SWITCH`）も保存した値を使う（無ければ `stream`）。ticket に `haptics_delivery` が無いときは `stream` を保存する（Hub でストリームに戻すと、次の起動から戻る）。保存するのは送り方の値だけで、session mode は永続化しない（「受け取り」の 2）。
 - 次の runtime の ticket には、受け取った値をそのまま引き継ぐ（`stream` は書かない）。
 - `fire` の runtime でも、FIRE 表に無いクリップはストリームで鳴らす。本体に Kit が入っているかを runtime は確かめない（Kit を入れるのは operator）。

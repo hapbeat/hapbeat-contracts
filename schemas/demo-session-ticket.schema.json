@@ -59,7 +59,7 @@
         "stream",
         "fire"
       ],
-      "description": "How this session sends its haptics (demo-session.md, 触覚の送り方). The Hub writes it only as \"fire\" and only when every step's descriptor declares fire. Omitted: stream."
+      "description": "How this session sends its haptics (demo-session.md, 触覚の送り方). The Hub writes it only as \"fire\", only when every step's descriptor has the haptics_delivery key and at least one lists fire. Omitted: stream."
     }
   },
   "$defs": {

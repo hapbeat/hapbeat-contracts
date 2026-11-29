@@ -15,7 +15,7 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": { "enum": ["stream", "fire"] },
-      "description": "Haptics delivery modes this demo supports (demo-session.md, 触覚の送り方). Omitted: [\"stream\"]. Only a demo that lists fire receives a fire ticket."
+      "description": "Haptics delivery modes this demo supports (demo-session.md, 触覚の送り方). The key present: the runtime accepts a ticket carrying haptics_delivery. fire listed: it uses fire. Omitted: an older runtime that rejects such a ticket."
     },
     "supports": {
       "type": "object",
