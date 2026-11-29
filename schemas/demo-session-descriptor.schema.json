@@ -10,6 +10,13 @@
     "demo_id": { "$ref": "#/$defs/identifier" },
     "title": { "$ref": "#/$defs/label" },
     "minutes": { "type": "number", "exclusiveMinimum": 0, "maximum": 60 },
+    "haptics_delivery": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["stream", "fire"] },
+      "description": "Haptics delivery modes this demo supports (demo-session.md, 触覚の送り方). Omitted: [\"stream\"]. Only a demo that lists fire receives a fire ticket."
+    },
     "supports": {
       "type": "object",
       "additionalProperties": false,

@@ -677,6 +677,13 @@
       "maximum": 100,
       "multipleOf": 10
     },
+    "haptics_delivery": {
+      "description": "How every launch sends its haptics (demo-session.md, 触覚の送り方).",
+      "enum": [
+        "stream",
+        "fire"
+      ]
+    },
     "device_axis": {
       "description": "Device address player / group: 1-99, or -1 when not specified or the file is missing or invalid.",
       "type": "integer",
@@ -829,6 +836,10 @@
           },
           "description": "Installed demos in catalog order from `from` that fit in 1024 bytes"
         },
+        "haptics_delivery": {
+          "$ref": "#/$defs/haptics_delivery",
+          "description": "Optional: a Hub built before the setting omits it"
+        },
         "auth": {
           "$ref": "#/$defs/auth"
         }
@@ -892,6 +903,10 @@
             "$ref": "#/$defs/identifier"
           },
           "description": "Installed demos shown as tiles; every other installed demo is hidden"
+        },
+        "haptics_delivery": {
+          "$ref": "#/$defs/haptics_delivery",
+          "description": "Optional: sent only when the Hub's HUB_SETTINGS carried it; without it the Hub keeps its value"
         },
         "auth": {
           "$ref": "#/$defs/auth"

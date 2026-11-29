@@ -20,6 +20,7 @@ Quest 上の独立 demo runtime（Unity / Unreal の別 APK）を、体験者が
 - `scope`（任意、既定 `session`）は option の種類。`session` は体験ごとに選ぶもの（プリセットや plan の step が持つ）。`device` はその端末でのデモごとの調整（例: Boxing の触覚の強さ `haptics_db`）で、step は持たず、Hub の「デモごとの設定」から ticket に入る（下の [デモごとの設定](#デモごとの設定)）。
 - `supports.haptics_toggle` が true の demo は、実行中の触覚 ON/OFF（下記）を実装する。
 - `minutes` は 1 step の目安時間（分、表示用）。
+- `haptics_delivery`（任意）は、その demo が対応する触覚の送り方の配列（`"stream"` と `"fire"`、重複なし。例 `["stream","fire"]`）。省略は `["stream"]` と同じ。`fire` を含む demo だけが、下の [触覚の送り方](#触覚の送り方) の `fire` を受け取る。
 
 Hub は package / activity を **descriptor から取らない**。PackageManager で launcher activity を列挙し、各 package の assets から descriptor を読めたものだけをカタログに載せ、起動先 component は PackageManager の解決結果を使う。
 
@@ -44,6 +45,7 @@ Hub は package / activity を **descriptor から取らない**。PackageManage
 - `recenter_ui`（任意、既定 false）は「視線をリセット」ボタンの表示状態。`haptics_ui` と同じく session 全体で引き継ぐ。
 - `hand_style`（任意）は共通の手の見た目（`ghost` / `skin`）。Hub の管理画面（またはリモコンの `HUB_SETTINGS_SET`）で選び、共通の手を使う runtime だけが従う。自前の手を持つ runtime は無視してよい。省略時は各 runtime の既定。実行中は Demo Switch の `CONTROL`（`hand_style_ghost` / `hand_style_skin`）で変えられ、変えた見た目は同じ session の以降の step に引き継ぐ（次の ticket の `hand_style`）。
 - `narration_volume`（任意、既定 50）はナレーション（案内音声）の音量。0〜100 の 10 刻みの整数（0 は無音）。Hub の管理画面（またはリモコンの `HUB_SETTINGS_SET`）で決め、ナレーションを持つ runtime が下の「ナレーションの音量」の規則で再生ゲインに使う。session 全体で引き継ぐ。省略時は 50。
+- `haptics_delivery`（任意、`"stream"` | `"fire"`、省略 = `stream`）は触覚の送り方。Hub は値が `fire` のときだけ、下の [触覚の送り方](#触覚の送り方) の条件で書く。session 全体で引き継ぐ。
 
 ### 受け取り
 
@@ -161,7 +163,7 @@ Web のデモ紹介ページ（devtools-site のショーケース）で組ん�
 - Hub は自身の `demo_id` を `demo_hub` とし、descriptor を持たない。
 - ticket なしで起動された場合は待機 / plan 編集画面。`index == len(steps)` の ticket で起動された場合は終了画面（ヘッドセットを外す案内と、同じ plan での再開操作）を出す。
 - Hub はプリセット 1〜3 を持つ。各プリセットは名前（空可）、トップ画面に出すか（`visible`）、steps を持ち、Hub の管理画面と、Demo Switch の [Hub presets](demo-switch-control.md#hub-presets)（リモコンからの読み書き・開始）で変更する。リモコンが取り込んだプリセット（上の QR / リンク）は `PRESET_SET` で Hub の枠へ書き込む。
-- Hub 全体の設定（`haptics_ui`、`recenter_ui`、`hand_style`、スタッフ待機モード、トップに出すデモのタイル）は、Hub の管理画面と Demo Switch の [Hub settings](demo-switch-control.md#hub-settings) で、[デモごとの設定](#デモごとの設定) は管理画面と [Demo settings](demo-switch-control.md#demo-settings) で変更する。管理画面を閉じる・終了画面の操作（トップへ、最初から）は `CONTROL` の `hub_top` / `hub_replay` でもできる。Hub の管理画面でできることは、端末の宛先（adb で書く）を除いてすべてリモコンからもできる。
+- Hub 全体の設定（`haptics_ui`、`recenter_ui`、`hand_style`、`narration_volume`、`haptics_delivery`、スタッフ待機モード、トップに出すデモのタイル）は、Hub の管理画面と Demo Switch の [Hub settings](demo-switch-control.md#hub-settings) で、[デモごとの設定](#デモごとの設定) は管理画面と [Demo settings](demo-switch-control.md#demo-settings) で変更する。管理画面を閉じる・終了画面の操作（トップへ、最初から）は `CONTROL` の `hub_top` / `hub_replay` でもできる。Hub の管理画面でできることは、端末の宛先（adb で書く）を除いてすべてリモコンからもできる。
 - plan の保存形式と編集 UI は Hub 実装に委ねる。
 
 ## ナレーションの音量
@@ -172,3 +174,14 @@ Unity と Unreal のデモで、ナレーションが同じ大きさに聞こえ
 - 再生ゲイン: `narration_volume / 100 × エンジン補正係数`。エンジン補正係数は Unity と Unreal の共通部品（`com.hapbeat.demo-switch`、`HapbeatDemoSession`）が 1 つずつ持ち、同じ音声ファイルを同じ `narration_volume` で鳴らしたときに Quest の出力の大きさが揃う値にする（初期値は両方 1.0。実機の録音で測って直す）。各デモは自分で音量の定数を持たず、共通部品からゲインを得る。
 - 既定の 50 は、-20 LUFS のファイルを約 -26 LUFS で鳴らす。これは 2026-10 時点の Unity デモの音量（約 -27 LUFS）に合わせた小さめの値。100 は約 -20 LUFS。
 - ナレーション中に効果音を下げる（ducking）など、デモ内の音のバランスは各デモの責務のまま。
+
+## 触覚の送り方
+
+会場の Wi-Fi が不安定でも単発の触覚が届くよう、Hapbeat 本体に保存した Kit のクリップを PLAY コマンドで鳴らす（FIRE）か、従来どおり音声をストリームするかを、Hub 全体の設定 `haptics_delivery` で切り替える。
+
+- 値: `stream`（既定。すべての触覚をストリーム）/ `fire`（本体に保存したクリップのうち、ループせず再生中に強さを変えない単発を PLAY で鳴らし、それ以外はストリームのまま）。どのクリップを PLAY にするかは各 runtime（SDK と demo が持つ FIRE 表）が決め、ticket は運ばない。
+- Hub は管理画面と [Hub settings](demo-switch-control.md#hub-settings) で値を決め、端末に保存する（既定 `stream`）。
+- Hub は ticket の最上位の `haptics_delivery` を、値が `fire` で、かつ ticket の **すべての** step の descriptor が `haptics_delivery` に `fire` を含むときだけ書く。それ以外（値が `stream`、または `fire` を宣言しない demo を 1 つでも含む）は書かない。ticket は session のすべての step に渡り、この項目を知らない古い runtime は未知の最上位の項目を含む ticket を丸ごと拒否するため。`fire` を宣言しない step を含む plan は、全体がストリームになる（Hub は警告ログを出す）。
+- runtime は ticket で受け取った値を端末内（アプリの保存領域）に保存し、ticket なしで起動されたとき（Quest のアプリ一覧、Demo Switch の `SWITCH`）も保存した値を使う（無ければ `stream`）。ticket に `haptics_delivery` が無いときは `stream` を保存する（Hub でストリームに戻すと、次の起動から戻る）。保存するのは送り方の値だけで、session mode は永続化しない（「受け取り」の 2）。
+- 次の runtime の ticket には、受け取った値をそのまま引き継ぐ（`stream` は書かない）。
+- `fire` の runtime でも、FIRE 表に無いクリップはストリームで鳴らす。本体に Kit が入っているかを runtime は確かめない（Kit を入れるのは operator）。

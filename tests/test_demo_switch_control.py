@@ -110,7 +110,8 @@ def canonical_demos(demos):
 STATE_FIELDS = ['version', 'type', 'controller_id', 'nonce', 'current_demo_id', 'foreground', 'haptics_on', 'haptics_ui',
                 'recenter_ui', 'paused', 'step_index', 'step_count']
 STATE_OPTIONAL_FIELDS = ['device_model', 'editor', 'screen', 'hand_style']
-# type -> (header, signed fields in order); STATE appends each optional field that is present.
+HUB_OPTIONAL_FIELDS = ['haptics_delivery']
+# type -> (header, signed fields in order); STATE, HUB_SETTINGS and HUB_SETTINGS_SET append each optional field that is present.
 CANONICAL = {
     'STATE': ('STATE', STATE_FIELDS),
     'CONTROL': ('COMMAND', ['version', 'type', 'controller_id', 'seq', 'demo_id', 'action', 'scene_id']),
@@ -148,6 +149,8 @@ def canonical_bytes(message):
     header, fields = CANONICAL[message['type']]
     if message['type'] == 'STATE':
         fields = fields + [name for name in STATE_OPTIONAL_FIELDS if name in message]
+    if message['type'] in ('HUB_SETTINGS', 'HUB_SETTINGS_SET'):
+        fields = fields + [name for name in HUB_OPTIONAL_FIELDS if name in message]
     text = f'HAPBEAT-DEMO-SWITCH/1\n{header}\n'
     for name in fields:
         value = canonical_value(name, message[name])
@@ -159,7 +162,8 @@ def sign(message, secret='test-secret'):
 
 class HubParityTests(unittest.TestCase):
     NAMES = ['unsigned_state_extended', 'unsigned_state_partial', 'unsigned_control_hand_style', 'unsigned_hub_settings_get',
-             'unsigned_hub_settings', 'unsigned_hub_settings_set', 'unsigned_hub_start']
+             'unsigned_hub_settings', 'unsigned_hub_settings_set', 'unsigned_hub_start', 'unsigned_hub_settings_delivery',
+             'unsigned_hub_settings_set_delivery']
 
     def test_fixtures_valid_and_within_datagram(self):
         validator = Draft202012Validator(SCHEMA)
@@ -179,8 +183,9 @@ class HubParityTests(unittest.TestCase):
         demo = {'demo_id': 'volley', 'title': 'x' * 40, 'visible': True}
         for changes in [dict(player=99, group=1), dict(player=-1), dict(demo_count=64, **{'from': 63}), dict(demo_count=0, demos=[]),
                         dict(demos=[demo] * 64), dict(demos=[dict(demo, title='バレー🙂')]), dict(narration_volume=0),
-                        dict(narration_volume=100)]:
+                        dict(narration_volume=100), dict(haptics_delivery='stream'), dict(haptics_delivery='fire')]:
             validator.validate(dict(settings, **changes))
+        validator.validate(dict(FIXTURES['unsigned_hub_settings_set'], haptics_delivery='stream'))
         ids = [f'demo{i}' for i in range(64)]
         validator.validate(dict(FIXTURES['unsigned_hub_settings_set'], visible_demos=[]))
         validator.validate(dict(FIXTURES['unsigned_hub_settings_set'], visible_demos=ids))
@@ -204,11 +209,13 @@ class HubParityTests(unittest.TestCase):
                                       dict(demos=[demo] * 65), dict(demos=[dict(demo, title='')]),
                                       dict(demos=[dict(demo, title='x' * 41)]), dict(demos=[dict(demo, title='a' + chr(9))]),
                                       dict(demos=[dict(demo, demo_id='Volley')]), dict(demos=[dict(demo, extra=1)]),
-                                      dict(demos=[{'demo_id': 'volley', 'title': 'Volley'}]), dict(extra=1)],
+                                      dict(demos=[{'demo_id': 'volley', 'title': 'Volley'}]), dict(extra=1),
+                                      dict(haptics_delivery='clip'), dict(haptics_delivery=None)],
             'unsigned_hub_settings_set': [dict(demo_id='volley'), dict(seq=0), dict(hand_style='glove'), dict(narration_volume=5),
                                           dict(narration_volume=110),
                                           dict(visible_demos=['volley', 'volley']), dict(visible_demos=['Volley']),
-                                          dict(visible_demos=[f'demo{i}' for i in range(65)]), dict(nonce='0123456789abcdef')],
+                                          dict(visible_demos=[f'demo{i}' for i in range(65)]), dict(nonce='0123456789abcdef'),
+                                          dict(haptics_delivery='Fire'), dict(haptics_delivery=1)],
             'unsigned_hub_start': [dict(demo_id='volley'), dict(seq=0), dict(steps=[]), dict(steps=[{'demo_id': 'volley'}] * 33),
                                    dict(steps=[{'demo_id': 'volley', 'path': 'x'}]), dict(preset=1)],
         }
@@ -233,6 +240,8 @@ class HubParityTests(unittest.TestCase):
             'unsigned_hub_settings': '591f3a09b9240691077766f700262badfb2feed1ebaf528698a75db508450179',
             'unsigned_hub_settings_set': '3160415e0f228ec3b690007d187b458d80faac6d5d498913bccafc3c17924533',
             'unsigned_hub_start': '34e7719552c6c843ce09bc17029dac95c9d53a4173733359e45ca49d2a4efe2f',
+            'unsigned_hub_settings_delivery': '1751d9eb0927b28114724ac823856f0d11d8c37de42015bbe341fcb2f54e5bef',
+            'unsigned_hub_settings_set_delivery': 'fb478babd4fd334fd18045e8e889b8e9c1fd0ed2d03f5e5bcb6f5f3b5a5b6e1b',
         }
         for name, digest in expected.items():
             with self.subTest(name=name):
@@ -251,6 +260,11 @@ class HubParityTests(unittest.TestCase):
         partial = canonical_bytes(FIXTURES['unsigned_state_partial'])
         self.assertTrue(partial.endswith(b'step_count=1:3\nscreen=10:completion\n'))
         self.assertNotIn(b'device_model=', partial)
+        self.assertTrue(canonical_bytes(FIXTURES['unsigned_hub_settings_delivery']).endswith(
+            b'demos=29:volley;1;6:Volley|fps;0;3:FPS\nhaptics_delivery=4:fire\n'))
+        self.assertTrue(canonical_bytes(FIXTURES['unsigned_hub_settings_set_delivery']).endswith(
+            b'visible_demos=6:volley\nhaptics_delivery=4:fire\n'))
+        self.assertNotIn(b'haptics_delivery=', canonical_bytes(FIXTURES['unsigned_hub_settings']))
 
 class DemoSettingsTests(unittest.TestCase):
     NAMES = ['unsigned_demo_settings_get', 'unsigned_demo_settings', 'unsigned_demo_settings_set']

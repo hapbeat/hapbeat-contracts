@@ -219,6 +219,23 @@
       }
     ]
   },
+  "descriptor_fire": {
+    "version": 1,
+    "demo_id": "fps",
+    "title": {
+      "ja": "FPS",
+      "en": "FPS"
+    },
+    "minutes": 3,
+    "supports": {
+      "haptics_toggle": true
+    },
+    "haptics_delivery": [
+      "stream",
+      "fire"
+    ],
+    "options": []
+  },
   "ticket": {
     "version": 1,
     "session_id": "0f3a9c2e7b1d4a56",
@@ -249,6 +266,27 @@
       "package": "jp.hapbeat.demohub",
       "activity": "com.unity3d.player.UnityPlayerGameActivity"
     }
+  },
+  "ticket_fire": {
+    "version": 1,
+    "session_id": "7c21d0e94f3a8b65",
+    "index": 0,
+    "haptics_ui": false,
+    "steps": [
+      {
+        "demo_id": "fps",
+        "title": "FPS",
+        "package": "jp.hapbeat.fps",
+        "activity": "com.unity3d.player.UnityPlayerGameActivity",
+        "options": {},
+        "retry": false
+      }
+    ],
+    "finish": {
+      "package": "jp.hapbeat.demohub",
+      "activity": "com.unity3d.player.UnityPlayerGameActivity"
+    },
+    "haptics_delivery": "fire"
   },
   "device_address": {
     "version": 1,

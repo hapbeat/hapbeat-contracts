@@ -24,6 +24,7 @@ class DescriptorTests(unittest.TestCase):
         DESCRIPTOR.validate(FIXTURES['descriptor_volley'])
         DESCRIPTOR.validate(FIXTURES['descriptor_trex'])
         DESCRIPTOR.validate(FIXTURES['descriptor_boxing'])
+        DESCRIPTOR.validate(FIXTURES['descriptor_fire'])
 
     def test_defaults_and_when_reference_declared_values(self):
         for key in ('descriptor_volley', 'descriptor_trex', 'descriptor_boxing'):
@@ -49,6 +50,14 @@ class DescriptorTests(unittest.TestCase):
             with self.subTest(scope=scope):
                 self.assertFalse(DESCRIPTOR.is_valid(bad))
 
+    def test_haptics_delivery(self):
+        self.assertEqual(FIXTURES['descriptor_fire']['haptics_delivery'], ['stream', 'fire'])
+        for value in (['stream'], ['fire'], ['fire', 'stream']):
+            DESCRIPTOR.validate(dict(FIXTURES['descriptor_trex'], haptics_delivery=value))
+        for value in ([], ['clip'], ['fire', 'fire'], 'fire', [1]):
+            with self.subTest(value=value):
+                self.assertFalse(DESCRIPTOR.is_valid(dict(FIXTURES['descriptor_trex'], haptics_delivery=value)))
+
     def test_scope(self):
         scopes = {o['id']: o.get('scope', 'session') for o in FIXTURES['descriptor_boxing']['options']}
         self.assertEqual(scopes, {'round': 'session', 'haptics_db': 'device'})
@@ -64,6 +73,8 @@ class TicketTests(unittest.TestCase):
         TICKET.validate(dict(FIXTURES['ticket'], hand_style='skin', recenter_ui=True))
         for volume in (0, 50, 60, 100):
             TICKET.validate(dict(FIXTURES['ticket'], narration_volume=volume))
+        TICKET.validate(FIXTURES['ticket_fire'])
+        TICKET.validate(dict(FIXTURES['ticket'], haptics_delivery='stream'))
         encoded = json.dumps(FIXTURES['ticket'], ensure_ascii=False).encode('utf-8')
         self.assertLessEqual(len(encoded), 16384)
 
@@ -72,7 +83,8 @@ class TicketTests(unittest.TestCase):
         for changes in [dict(index=-1), dict(session_id='xyz'), dict(steps=[]), dict(extra=1),
                         dict(finish={'package': 'jp.hapbeat.demohub'}), dict(haptics_ui='false'), dict(hand_style='glove'), dict(recenter_ui='yes'),
                         dict(narration_volume=55), dict(narration_volume=110), dict(narration_volume=-10),
-                        dict(narration_volume='50'), dict(narration_volume=50.5)]:
+                        dict(narration_volume='50'), dict(narration_volume=50.5), dict(haptics_delivery='clip'),
+                        dict(haptics_delivery=['fire']), dict(haptics_delivery=True)]:
             with self.subTest(changes=changes):
                 self.assertFalse(TICKET.is_valid(dict(base, **changes)))
         for field, value in [('package', 'not a package'), ('activity', '../evil'), ('options', {'scene': 'Block'}),

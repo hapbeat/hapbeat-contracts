@@ -213,6 +213,35 @@
       }
     ]
   },
+  "unsigned_hub_settings_delivery": {
+    "version": 1,
+    "type": "HUB_SETTINGS",
+    "controller_id": "remote-pixel",
+    "nonce": "0123456789abcdef",
+    "revision": 3,
+    "haptics_ui": false,
+    "recenter_ui": true,
+    "hand_style": "ghost",
+    "narration_volume": 50,
+    "staff_waiting": false,
+    "player": 1,
+    "group": -1,
+    "demo_count": 2,
+    "from": 0,
+    "demos": [
+      {
+        "demo_id": "volley",
+        "title": "Volley",
+        "visible": true
+      },
+      {
+        "demo_id": "fps",
+        "title": "FPS",
+        "visible": false
+      }
+    ],
+    "haptics_delivery": "fire"
+  },
   "unsigned_hub_settings_set": {
     "version": 1,
     "type": "HUB_SETTINGS_SET",
@@ -227,6 +256,22 @@
     "visible_demos": [
       "volley"
     ]
+  },
+  "unsigned_hub_settings_set_delivery": {
+    "version": 1,
+    "type": "HUB_SETTINGS_SET",
+    "controller_id": "remote-pixel",
+    "seq": 46,
+    "demo_id": "demo_hub",
+    "haptics_ui": false,
+    "recenter_ui": true,
+    "hand_style": "skin",
+    "narration_volume": 60,
+    "staff_waiting": false,
+    "visible_demos": [
+      "volley"
+    ],
+    "haptics_delivery": "fire"
   },
   "unsigned_hub_start": {
     "version": 1,

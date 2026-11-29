@@ -53,6 +53,13 @@
     "narration_volume": {
       "$ref": "#/$defs/narration_volume",
       "description": "Narration volume of this session (demo-session.md, ナレーションの音量). Omitted: 50."
+    },
+    "haptics_delivery": {
+      "enum": [
+        "stream",
+        "fire"
+      ],
+      "description": "How this session sends its haptics (demo-session.md, 触覚の送り方). The Hub writes it only as \"fire\" and only when every step's descriptor declares fire. Omitted: stream."
     }
   },
   "$defs": {
