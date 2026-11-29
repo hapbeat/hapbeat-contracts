@@ -202,8 +202,8 @@ UI 設定の `led.rules[]` は、条件（`condition`）が真のときに点け
 {
   "led": {
     "rules": [
-      { "id": "pos_r_wrist", "condition": "pos_r_wrist", "enabled": true, "color": [255, 0, 0], "brightness": 40, "blink_sec": 0, "fade": false, "priority": 5 },
-      { "id": "pos_l_wrist", "condition": "pos_l_wrist", "enabled": true, "color": [0, 0, 255], "brightness": 40, "blink_sec": 0, "fade": false, "priority": 5 }
+      { "id": "pos_r_wrist", "condition": "pos_r_wrist", "enabled": true, "color": [255, 0, 0], "brightness": 35, "blink_sec": 0, "fade": false, "priority": 5 },
+      { "id": "pos_l_wrist", "condition": "pos_l_wrist", "enabled": true, "color": [0, 0, 255], "brightness": 35, "blink_sec": 0, "fade": false, "priority": 5 }
     ]
   }
 }
