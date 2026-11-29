@@ -149,7 +149,7 @@ function match(target, address):
 | event_id | null-terminated string | 再生するイベント識別子 |
 | target | null-terminated string | ターゲットアドレス（空 = 全台） |
 | target_time | int64 | 再生開始時刻（マイクロ秒、0 = 即時） |
-| gain | float32 | 再生ゲイン（0.0 〜 1.0） |
+| gain | float32 | 再生ゲイン（0 以上の有限の値、上限なし。`message-format.md` PLAY の「gain の範囲」を正とする） |
 
 ※ `target_group` (uint8) を `target` (string) に置き換え。
 

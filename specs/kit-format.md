@@ -190,7 +190,7 @@ Event ID の形式（正準仕様は `specs/event-id.md`。以下は要約）:
 - SDK の gain パラメータは intensity に対する追加倍率として適用される
 - 最終出力 = WAV振幅 × intensity × SDK_gain × デバイス音量
 
-**SDK_gain の範囲**: 1.0 を基準として 0.0 ～ 約 2.0。1.0 で intensity そのままの強さ、2.0 で intensity の倍（ただし最終値は SDK 側で clip される）。
+**SDK_gain の範囲**: 1.0 を基準とし、0 以上で上限は設けない。1.0 で intensity そのままの強さ（Kit で決めた大きさ）、2.0 で intensity の倍。SDK は `intensity × SDK_gain` を 1 で頭打ちにせずに送る（NaN・無限・負は 0）。PCM16 の範囲を超えた分は出力段で飽和する（PLAY は本体の出力段、ストリームは SDK の PCM16 への変換。`message-format.md` PLAY の「gain の範囲」）。PLAY（本体に保存したクリップ）でもストリームでも、同じ式・同じ値で同じ大きさになる。
 
 **stream_clip / stream_source mode での intensity**: `device 側で stored clip の振幅に乗算される` のではなく、`SDK 側が STREAM_BEGIN.gain または PLAY.gain の float32 値に intensity を乗算して送信する`。
 

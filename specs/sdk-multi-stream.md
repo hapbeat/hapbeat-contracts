@@ -86,7 +86,7 @@ Playback の Address Override（target）を変更した場合、StreamHub は�
 
 1. 同じ device endpoint に一致する logical source は、送信側で 1 endpoint session に混合する。異なる endpoint の source は別 session に分離する。
 2. 標準出力は **16,000 Hz / stereo / PCM16 little-endian** とする。入力 source は StreamHub 内でこの形式へ正規化する。
-3. source ごとに gain と linear-balance pan を適用してから加算する。和は §5.8 の limiter を通し、最後に 1 回だけ PCM16 範囲へ飽和させる。
+3. source ごとに gain と linear-balance pan を適用してから加算する。和は §5.8 の limiter を通し、最後に 1 回だけ PCM16 範囲へ飽和させる。source の gain は 0 以上の有限の値で、上限は設けない（NaN・無限・負は 0）。同じ entry を PLAY で送るときの `gain` と同じ値・同じ式（`message-format.md` PLAY の「gain の範囲」）にし、1 で頭打ちにしない。
 4. pan は `-1.0` で left のみ、`0.0` で中央、`+1.0` で right のみとし、係数は次を用いる。
 
 ```text

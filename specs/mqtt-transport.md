@@ -86,7 +86,7 @@ root を選べ（§5 `topic`）、receiver は購読する root を複数選べ�
 |---|---|---|
 | `event_id` | string | Kit manifest `events`（command-mode）キー。`message-format.md` PLAY と同義 |
 | `target` | string | ターゲットアドレス（空 = 全台）。`device-addressing.md` 準拠 |
-| `gain` | number | 0.0〜1.0 |
+| `gain` | number | 0 以上の有限の値（上限なし。`message-format.md` PLAY の「gain の範囲」と同じ） |
 | `loop` | bool | optional。ループ再生（既定 false）。receiver の alert-loop 設定（§6）と OR される |
 | `oled` | string | optional。受信機の OLED に表示する文言（≤32 文字、例 `"Red alert occured"`）。空/未指定 = 表示なし。色ごとに mapping で設定する（§5） |
 | `key` | string | optional。検知した分類キー（色名、例 `"red"`、§5 の mapping `key`）。情報用 — Studio の通信フロー図が「どの色が発火したか」を表示する。再生判定には使わない |
@@ -142,7 +142,7 @@ mapping エントリ:
 | `match` | object | センサ種別依存の一致条件（色センサ: RGB 閾値ボックス `r_min`/`r_max`/`g_min`/`g_max`/`b_min`/`b_max`） |
 | `event_id` | string | 一致時に publish する event |
 | `target` | string | ターゲットアドレス |
-| `gain` | number | 0.0〜1.0 |
+| `gain` | number | 0 以上の有限の値（上限なし。§4.1 と同じ） |
 | `debounce_ms` | number | optional。同一 key 連続発火の最小間隔（既定はノード実装値） |
 | `oled` | string | optional。一致時に publish する `play` payload の `oled` 文言（≤32 文字、§4.1）。受信機の OLED に表示する。空/未指定 = 表示なし |
 | `critical` | bool | optional。true なら payload に `critical:true` を載せる（§6.3）。受信機が「制限モード」でも再生される重要色（例: 赤）。false/未指定は通常色（制限モード中は抑制される） |

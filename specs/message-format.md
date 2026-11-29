@@ -76,7 +76,7 @@ command_type の割当:
 | event_id | null-terminated string | 再生するイベントの識別子。Kit manifest の `events` (command-mode) のキーと一致する必要がある。`stream_events` のキーは SDK 内部ラベルでありここには乗らない |
 | target | null-terminated string | ターゲットアドレス（空文字 = 全台）。詳細は `device-addressing.md` 参照 |
 | target_time | int64 | 再生開始時刻（マイクロ秒）。`0` は即時再生 |
-| gain | float32 | 再生ゲイン（0.0 〜 1.0） |
+| gain | float32 | 再生ゲイン。0 以上の有限の値で、上限は設けない（1 = Kit で決めた大きさ、1 を超えるとそれより大きい）。扱いは下記「gain の範囲」 |
 | pan | float32 | 左右バランス（-1.0 = 左のみ / 0.0 = 中央 / +1.0 = 右のみ）。**末尾の省略可能フィールド**: 受信側は存在しなければ 0.0（中央）として扱う。送信側は常に付与すること。適用則は下記 (DEC-055) |
 
 #### PLAY の pan 適用則（DEC-055）
@@ -93,6 +93,13 @@ gain_r = gain × (pan >= 0 ? 1.0 : 1.0 + pan)
 - **stereo クリップ**: 既存の L/R にそれぞれ `gain_l` / `gain_r` を掛ける（バランス。真のパンニングではない）
 - **出力が 1 系統の実装**（モーター 1 個、CAPS の `haptic_channels` = 1）は `pan` を無視し、中央（`gain` のみ）として再生する。回路の出力が stereo でもモーターが 1 個なら 1 系統として扱う
 - equal-power を採らない理由: Hapbeat の左右アクチュエータは身体上で物理的に分離しており両耳加算のような合成は起きないため、equal-power の √½ 補正は中央定位のクリップを mono 相当より約 3 dB 弱めるだけで利点が無い（SDK の StreamClip と同じ判断）
+
+#### gain の範囲（PLAY・STREAM_BEGIN 共通）
+
+- `gain` は 0 以上の有限の値。**上限は設けない**。`gain` = 1 が、Kit（Studio）で決めた大きさ（`intensity` × SDK の倍率 1）で、1 を超えるとそれより大きく鳴る。
+- 送信側は、NaN・無限・負の値を 0 にして送る。1 で頭打ちにしない。
+- 受信側は `gain` を clamp せず、そのまま波形に掛ける（PLAY は上の `gain_l` / `gain_r`）。和が PCM16 の範囲を超えた分は、出力段で飽和させる。
+- 同じ entry を PLAY（本体に保存したクリップ）で鳴らしても、ストリーム（SDK が PCM に掛けて送る、[`sdk-multi-stream.md`](sdk-multi-stream.md) §5）で鳴らしても、同じ `gain` なら同じ大きさになる。SDK は両方の経路で同じ式（`intensity` × SDK の倍率）を使い、経路で強さの扱いを変えない。
 
 ### 0x02 STOP
 
@@ -279,7 +286,7 @@ STREAM_BEGIN/DATA/END には **event_id フィールドを含まない**。devic
 | channels | uint8 | チャンネル数（1=mono, 2=stereo） |
 | format | uint8 | オーディオフォーマット（0=PCM16, 1=IMA_ADPCM, **2=OPUS**） |
 | total_samples | uint32 | 総サンプル数（0=不明。情報用、省略可） |
-| gain | float32 | 再生ゲイン（0.0 〜 1.0）。intensity × SDK_gain × binding を SDK 側で計算した値 |
+| gain | float32 | 再生ゲイン（0 以上の有限の値、上限なし。PLAY の「gain の範囲」と同じ）。intensity × SDK_gain × binding を SDK 側で計算した値 |
 | target | null-terminated string | optional。ターゲットアドレス（省略時は全台）。NUL を含め 64 bytes 以内。詳細は `device-addressing.md` 参照 |
 
 固定部分のサイズは 12 bytes (既存 8 + gain 4)。`target` は可変長（省略時は 0 bytes、存在する場合は null 終端文字列）。
