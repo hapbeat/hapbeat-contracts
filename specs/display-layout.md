@@ -192,6 +192,25 @@ UI 設定の `ui.position_cycle` に、ボタンで切り替える装着位置�
 
 ボタンの動作 `position_cycle` は、機器の装着位置を並びの次へ進める。今の位置が並びに無ければ先頭へ、末尾の次は先頭へ戻る。機器は `set_address` で position を変えたときと同じく、アドレスを正準形に組み直して保存し、PONG で知らせる。並びが無いときは何もしない（画面に短く知らせてよい）。
 
+### LED のルールの装着位置の条件（`pos_<position>`）
+
+UI 設定の `led.rules[]` は、条件（`condition`）が真のときに点ける色のルールで、機器は `priority` の小さい順に評価し、最初に真になったルールの色を出す。条件には、電池・Wi-Fi・音量・アプリ接続の状態（`battery_critical`・`battery_low`・`wifi_disconnected`・`volume_mute`・`idle_wifi`・`app_connected` など）に加えて、装着位置の条件 `pos_<position>` を書ける。
+
+`pos_<position>` は `device-addressing.md` §3 の Position 語彙そのもの（`pos_r_wrist`・`pos_l_wrist`・`pos_neck` など 12 種）で、機器の今の装着位置がその語と一致するとき真になる。位置を `position_cycle` や `set_address` で変えると、次の評価から新しい位置の条件が効く。知らない条件は偽として扱う。
+
+```json
+{
+  "led": {
+    "rules": [
+      { "id": "pos_r_wrist", "condition": "pos_r_wrist", "enabled": true, "color": [255, 0, 0], "brightness": 40, "blink_sec": 0, "fade": false, "priority": 5 },
+      { "id": "pos_l_wrist", "condition": "pos_l_wrist", "enabled": true, "color": [0, 0, 255], "brightness": 40, "blink_sec": 0, "fade": false, "priority": 5 }
+    ]
+  }
+}
+```
+
+位置のルールを警告（電池・Wi-Fi・ミュート）より大きく、接続状態（`idle_wifi`・`app_connected`）より小さい `priority` にすると、警告は今までどおり出て、警告の無いときは装着位置の色が出る。位置のルールが無い位置では、今までどおり状態の色が出る。
+
 ## テンプレート
 
 よく使われるレイアウトパターンをテンプレートとして提供する。ユーザーはテンプレートを選択してからカスタマイズすることで、効率的にレイアウトを作成できる。
