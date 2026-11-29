@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hapbeat.com/schemas/demo-input.schema.json",
+  "title": "Hapbeat demo input file (hapbeat-demo-input.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "pause_gesture"],
+  "properties": {
+    "version": { "const": 1 },
+    "pause_gesture": {
+      "description": "false: the left-hand gesture does not open the shared pause (the controller's menu button and CONTROL menu_open still do). true: as without the file.",
+      "type": "boolean"
+    }
+  }
+}

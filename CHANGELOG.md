@@ -22,6 +22,8 @@
 - `demo-session.md`「デモごとの設定」と descriptor の option の `scope`（`session` / `device`）、`demo-switch-control.md`「Demo settings」の `DEMO_SETTINGS_GET` / `DEMO_SETTINGS` / `DEMO_SETTINGS_SET`（DEC-099）。`DEMO_SETTINGS` の `hub_id`。schema と fixture（`descriptor_boxing`、`unsigned_demo_settings_*`）。
 - `demo-session.md`「触覚の送り方」: descriptor と ticket の最上位の `haptics_delivery`（`stream` / `fire`。descriptor のキーがあれば受け取れる、配列の `fire` で使える。Hub は設定が `fire`、すべての step の descriptor にキーがあり、1 つ以上が `fire` を宣言した ticket にだけ書く。runtime は受け取った値を保存する）。`demo-switch-control.md` の `HUB_SETTINGS` / `HUB_SETTINGS_SET` の任意の `haptics_delivery`（署名の最後に、あるときだけ）。schema と fixture（`descriptor_fire`、`descriptor_stream_only`、`ticket_fire`、`unsigned_hub_settings*_delivery`）。
 
+- `demo-session.md`「端末ごとの入力の設定」: 端末の中のファイル `hapbeat-demo-input.json`（`{"version":1,"pause_gesture":<bool>}`）。false のとき手のジェスチャーで共通の一時停止を開かない（≡ ボタンと `CONTROL` `menu_open` は効く）。無い・不正なら今までどおり。Android リモコンが adb で書く。schema `demo-input` と fixture `demo_input`。
+
 ### 破壊
 
 - なし。0.x のうち Stream Gen 2 に対応した SDK（`versioning.md` §9）は、1.x のファームとつながる（PING・PONG と Stream Gen 2 のパケットの形は変えていない）。0.x の SDK は、1.x のファームが送る ERROR を無視するかログに出すだけで、`lease_reissued` の付いた応答は不正な tail として無視する（0.5.0 と同じく保留のまま）。実機で確認する。

@@ -15,6 +15,7 @@ def load(path):
 DESCRIPTOR = Draft202012Validator(load('schemas/demo-session-descriptor.schema.json'))
 TICKET = Draft202012Validator(load('schemas/demo-session-ticket.schema.json'))
 DEVICE = Draft202012Validator(load('schemas/demo-device-address.schema.json'))
+INPUT = Draft202012Validator(load('schemas/demo-input.schema.json'))
 FIXTURES = load('fixtures/sample-demo-session.json')
 
 
@@ -120,6 +121,23 @@ class DeviceAddressTests(unittest.TestCase):
             value = dict(base)
             del value[field]
             self.assertFalse(DEVICE.is_valid(value), field)
+
+
+class DemoInputTests(unittest.TestCase):
+    def test_valid(self):
+        Draft202012Validator.check_schema(INPUT.schema)
+        INPUT.validate(FIXTURES['demo_input'])
+        INPUT.validate({'version': 1, 'pause_gesture': True})
+
+    def test_rejects(self):
+        base = FIXTURES['demo_input']
+        for changes in [dict(pause_gesture=0), dict(pause_gesture='false'), dict(pause_gesture=None), dict(version=2), dict(extra=1)]:
+            with self.subTest(changes=changes):
+                self.assertFalse(INPUT.is_valid(dict(base, **changes)))
+        for field in base:
+            value = dict(base)
+            del value[field]
+            self.assertFalse(INPUT.is_valid(value), field)
 
 
 if __name__ == '__main__':

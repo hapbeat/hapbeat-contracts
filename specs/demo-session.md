@@ -75,7 +75,7 @@ session mode の runtime は、demo 固有の完了イベントで、体験者�
 ## 共通の一時停止
 
 - 自前のメニューを持たない runtime は、共通の一時停止パネル（再開 / 最初からやり直す / 視線をリセット / Hub に戻る）を持つ。自前のメニューを持つ runtime はそちらを使い、共通の一時停止は無効にする。
-- 開閉は左手の Quest 標準メニュー操作（ハンドトラッキングの system menu gesture）とコントローラの ≡ ボタン。設定で「左手のひらを顔に向けて親指と人差し指をつまみ 2 秒保持」に切り替えられる。
+- 開閉は左手の Quest 標準メニュー操作（ハンドトラッキングの system menu gesture）とコントローラの ≡ ボタン。設定で「左手のひらを顔に向けて親指と人差し指をつまみ 2 秒保持」に切り替えられる。手のジェスチャーは端末ごとに無効にできる（「端末ごとの入力の設定」）。
 - 一時停止中はゲーム進行・音（ナビ音声を含む）・触覚を止める。パネルは HMD 正面に出して固定する。「Hub に戻る」は Hub がインストールされているときだけ出す。
 - 終了パネルの表示中も開ける（終了パネルが手の届かない場所に出たときに、正面へ戻すか Hub へ戻れるように）。このとき終了パネルは一時停止を閉じるまで隠し、一時停止パネルは「閉じる / 視線をリセット / Hub に戻る」だけを出す（もう一度・次へは終了パネルが受け持つ）。閉じると終了パネルが再び出て、ゲームは止まったまま。`CONTROL` の `menu_open` も同じ。
 
@@ -110,6 +110,17 @@ session mode の runtime は、demo 固有の完了イベントで、体験者�
 - ファイルが無い・壊れている場合は何もしない（不正なら警告ログ）。適用結果をログ `HAPBEAT_DEVICE_ADDRESS player=<n> group=<n>` で出す。
 - Hub は自身のファイルを読み、待機画面に「この端末: player / group」を表示する。Hub が触覚を出すのは、管理画面の「触覚テスト」とリモコンの `CONTROL` `haptics_test`（100 Hz の正弦波を 1 秒、この宛先へ）だけ。端末の Hapbeat に届くか、グループが合っているかを設営時に確かめるため。
 - session ticket はこの値を運ばない。各 runtime が自分のファイルを読む。
+
+## 端末ごとの入力の設定（demo input file）
+
+展示で体験者が左手のジェスチャーで誤って共通の一時停止を開き、デモが止まるのを防ぐための端末単位の設定。session ticket・Hub の設定には入れず（ticket は知らない項目を拒否するため、食い違うと runtime が起動しない）、宛先のファイルと同じく端末の中のファイルで切り替える。
+
+- 置き場所: 共通の一時停止を持つ各 demo runtime の app-specific external files directory 直下の `hapbeat-demo-input.json`（`hapbeat-device.json` と同じディレクトリ。Quest では `/sdcard/Android/data/<package>/files/`）。`hapbeat-device.json` には混ぜない。書くのは Wi-Fi adb でつないだ Android リモコン（その HMD に入っている、共通の一時停止を持つ全 demo の分を一度に書く）。Hub と、共通の一時停止を持たない runtime は読まない。
+- 形式: `{"version":1,"pause_gesture":<bool>}`。schema: [`demo-input.schema.json`](../schemas/demo-input.schema.json)。最大 1024 bytes。
+- `pause_gesture`: false のとき、手のジェスチャー（左手の Quest 標準メニュー操作、および設定で選んだ「手のひらを顔に向けてつまみ 2 秒保持」）で共通の一時停止を開閉しない。コントローラの ≡ ボタンと `CONTROL` の `menu_open` / `menu_close` は今までどおり効き、一時停止パネルのボタン（再開・閉じる）でも閉じられる。true はファイルが無いときと同じ。
+- 適用: runtime は起動時に 1 回読む。実行中の書き換えは次の起動から効く。
+- ファイルが無い・読めない・1024 bytes を超える・形が違う（知らない version、知らない項目を含む）場合は、ジェスチャーを有効（今までどおり）にする。不正なら警告ログ。結果をログ `HAPBEAT_DEMO_INPUT pause_gesture=<true|false> source=<path|(none)>` で 1 行出す。
+- 共通の一時停止を使わず自前のメニューを持つ runtime は、このファイルを読まない（自前のメニューの操作は runtime が決める）。
 
 ## Hub を外部から起動してセッションを始める
 

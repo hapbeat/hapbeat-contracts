@@ -316,5 +316,9 @@
     "version": 1,
     "player": -1,
     "group": 2
+  },
+  "demo_input": {
+    "version": 1,
+    "pause_gesture": false
   }
 }
