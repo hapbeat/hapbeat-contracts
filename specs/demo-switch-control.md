@@ -76,7 +76,8 @@ tone has been handed to the Hapbeat SDK (not when it ends). A Hub built without 
 places (left and right swapped, say): `neck`, `right_wrist` or `left_wrist`, for the
 [device-addressing](device-addressing.md) positions `pos_neck`, `pos_r_wrist` and `pos_l_wrist` of this headset's address.
 With a position the Hub plays the same 100 Hz tone for 0.6 s to that position only; with an empty `scene_id`, 1 s to the
-whole address as above. Any other value is invalid (`FAILED/invalid_payload`). A remote that checks all three sends them one
+whole address as above. Any other value makes the CONTROL invalid, dropped without a reply like any invalid payload (so
+does a Hub from before positions, for any position): a remote that gets no reply says that the Hub may be too old. A remote that checks all three sends them one
 at a time, neck, right wrist, left wrist, each after the previous tone has ended, and shows which one is playing.
 
 Runtimes that host the shared pause panel handle `menu_open` / `menu_close` with it when the scene has no
