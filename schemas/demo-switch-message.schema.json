@@ -134,9 +134,25 @@
         }
       },
       "else": {
-        "properties": {
-          "scene_id": {
-            "const": ""
+        "if": {
+          "properties": {
+            "action": {
+              "const": "haptics_test"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "scene_id": {
+              "enum": ["", "neck", "right_wrist", "left_wrist"]
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "scene_id": {
+              "const": ""
+            }
           }
         }
       }

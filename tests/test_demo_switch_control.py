@@ -192,6 +192,17 @@ class HubParityTests(unittest.TestCase):
         validator.validate(dict(FIXTURES['unsigned_hub_settings_get'], **{'from': 63}))
         validator.validate(dict(FIXTURES['unsigned_hub_start'], steps=[{'demo_id': 'volley'}] * 32))
 
+    def test_haptics_test_positions(self):
+        validator = Draft202012Validator(SCHEMA)
+        base = dict(FIXTURES['unsigned_control_hand_style'], demo_id='demo_hub', action='haptics_test')
+        for position in ['', 'neck', 'right_wrist', 'left_wrist']:
+            validator.validate(dict(base, scene_id=position))
+        for position in ['pos_neck', 'block', 'Neck', 'right', '../evil']:
+            with self.subTest(position=position):
+                self.assertFalse(validator.is_valid(dict(base, scene_id=position)))
+        # Only haptics_test takes a position.
+        self.assertFalse(validator.is_valid(dict(base, action='haptics_on', scene_id='neck')))
+
     def test_rejects_invalid(self):
         validator = Draft202012Validator(SCHEMA)
         demo = {'demo_id': 'volley', 'title': 'Volley', 'visible': True}

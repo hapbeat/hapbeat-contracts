@@ -36,8 +36,8 @@ Unknown fields are rejected. Actions are `menu_open`, `menu_close`, `recenter`,
 `restart`, `scene`, `haptics_on`, `haptics_off`, `haptics_ui_show`, `haptics_ui_hide`,
 `recenter_ui_show`, `recenter_ui_hide`, `tutorial_start`, `hand_style_ghost`, `hand_style_skin`,
 `session_next`, `session_retry`, `hub_top`, `hub_replay`, `haptics_test`.
-`scene_id` is a logical identifier for `scene`, and MUST be
-the empty string for every other action. The four `haptics_*` actions set Hapbeat
+`scene_id` is a logical identifier for `scene`, one of the positions below (or empty) for
+`haptics_test`, and MUST be the empty string for every other action. The four `haptics_*` actions set Hapbeat
 output and the visibility of the in-view haptics button as defined in
 [Demo Session](demo-session.md#触覚-onoff); a runtime that does not declare
 `supports.haptics_toggle` rejects them with `FAILED/not_allowed`. Like menus they are
@@ -71,6 +71,13 @@ the address every demo on this headset uses). Staff use it when setting up a hea
 reached and that their group matches the headset. Only the Hub handles it (other runtimes reject it with
 `FAILED/not_allowed`); it is accepted on every Hub screen, the manage screen included, and `READY` follows once the
 tone has been handed to the Hapbeat SDK (not when it ends). A Hub built without the Hapbeat SDK rejects it.
+
+`haptics_test` may name one position in `scene_id`, so that staff can tell whether the devices are worn on the right
+places (left and right swapped, say): `neck`, `right_wrist` or `left_wrist`, for the
+[device-addressing](device-addressing.md) positions `pos_neck`, `pos_r_wrist` and `pos_l_wrist` of this headset's address.
+With a position the Hub plays the same 100 Hz tone for 0.6 s to that position only; with an empty `scene_id`, 1 s to the
+whole address as above. Any other value is invalid (`FAILED/invalid_payload`). A remote that checks all three sends them one
+at a time, neck, right wrist, left wrist, each after the previous tone has ended, and shows which one is playing.
 
 Runtimes that host the shared pause panel handle `menu_open` / `menu_close` with it when the scene has no
 app-specific menu adapter, and `restart` with the shared restart (the same as the panel's 最初からやり直す) when

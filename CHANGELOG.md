@@ -23,6 +23,7 @@
 - `demo-session.md`「触覚の送り方」: descriptor と ticket の最上位の `haptics_delivery`（`stream` / `fire`。descriptor のキーがあれば受け取れる、配列の `fire` で使える。Hub は設定が `fire`、すべての step の descriptor にキーがあり、1 つ以上が `fire` を宣言した ticket にだけ書く。runtime は受け取った値を保存する）。`demo-switch-control.md` の `HUB_SETTINGS` / `HUB_SETTINGS_SET` の任意の `haptics_delivery`（署名の最後に、あるときだけ）。schema と fixture（`descriptor_fire`、`descriptor_stream_only`、`ticket_fire`、`unsigned_hub_settings*_delivery`）。
 
 - `demo-session.md`「端末ごとの入力の設定」: 端末の中のファイル `hapbeat-demo-input.json`（`{"version":1,"pause_gesture":<bool>}`）。false のとき手のジェスチャーで共通の一時停止を開かない（≡ ボタンと `CONTROL` `menu_open` は効く）。無い・不正なら今までどおり。Android リモコンが adb で書く。schema `demo-input` と fixture `demo_input`。
+- `demo-switch-control.md`: `CONTROL` `haptics_test` の `scene_id` で部位（`neck` / `right_wrist` / `left_wrist`）を 1 つ指定できる。指定すると Hub はその部位（`pos_neck` / `pos_r_wrist` / `pos_l_wrist`）だけへ 100 Hz を 0.6 秒鳴らす。空なら今までどおり宛先全体へ 1 秒。左右の付け間違いを確かめるため、リモコンは首 → 右手首 → 左手首の順に 1 つずつ送る。schema（`haptics_test` の `scene_id` の値）。
 - `demo-session.md`「リモコンへのプリセット受け渡し」: 取り込んだプリセットは Hub のプリセット 1〜3 に書かず、リモコン内の「QR の取り込み」枠（1 つ、取り込むたびに入れ替わる）に保存し、先頭から選んだ本数までを保存しない plan（`HUB_START` または起動 extra の `steps`）として始める。形式（QR・リンク・payload）は変えない。
 
 ### 破壊
