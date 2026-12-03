@@ -6,7 +6,7 @@
 
 ### 追加
 
-- `scene-recording.md` §3.7 動画のプロジェクトで道具が書くもの: `kind` が `video` のプロジェクトでは、Studio などの道具が `viewer-data.json` の `events` を直接書き換えてよい（発生の追加・削除・移動・付け替え）。そのとき `viewer-edits.json` の上書きも同じ書き込みで直し、孤児を作らない。イベント（cue）の追加・改名・削除は cue 表と記録・`viewer-lib.json` を一緒に書く。JSON の書き方（2 スペース・末尾の改行・`events` は時刻順）と、動画から新規に作るときの最小の形（paths・`project_name`・Kit 名・fps・frames）。`cue-table.md` §4 に cue の表示名 `label`（任意、どの文字でもよい）。schema `cue-table` とテスト（DEC-119）。`kind` が `game` のプロジェクトの扱いは変えない。
+- `scene-recording.md` §3.7 動画のプロジェクトで道具が書くもの: `kind` が `video` のプロジェクトでは、Studio などの道具が `viewer-data.json` の `events` を直接書き換えてよい（発生の追加・削除・付け替え。移動は今までどおり `viewer-edits.json` の `t`）。そのとき `viewer-edits.json` の上書きも同じ書き込みで直し、孤児を作らない。イベント（cue）の追加・改名・削除は cue 表と記録・`viewer-lib.json` を一緒に書く。JSON の書き方（2 スペース・末尾の改行・`events` は時刻順）と、動画から新規に作るときの最小の形（paths・`project_name`・Kit 名・fps・frames）。`cue-table.md` §4 に cue の表示名 `label`（任意、どの文字でもよい）。schema `cue-table` とテスト（DEC-119）。`kind` が `game` のプロジェクトの扱いは変えない。
 
 - `scene-recording.md` §3.5 `viewer-edits.json`（schema `scene-viewer-edits.schema.json`）: 人が Studio の Scene で発生ひとつずつに付けた強さ（`gain`）と時刻（`t`）を、記録（`viewer-data.json`）とは別に持つ。発生は記録の `name`・`t`・`hand` で指し（半フレーム以内）、再生する側が記録に重ねる。撮り直しは記録だけを作り直すので、上書きは残る。Studio は記録を書き換えない。§3.6 に Studio の版の置き場 `versions/`（本仕様の対象外）。`kit-format.md`・`cue-table.md` §9 の `app_gain` の部品に、上書きした `gain` を書いた（DEC-112）。
 
