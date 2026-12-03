@@ -21,7 +21,7 @@ schema: [`schemas/scene-session.schema.json`](../schemas/scene-session.schema.js
 
 - `<プロジェクト>` はゲームのプロジェクトのルート（Unreal は `.uproject` のあるフォルダ、Unity は `Assets` の親）。`Saved/` はバージョン管理と、エンジンの資産取り込みの対象外にする。
 - Studio は `Saved/HapticViewer/` だけを読み、cue 表と WAV は `viewer-lib.json` の `paths` から読み書きする。
-- Studio は記録（`viewer-lib.json`・`viewer-data.json`・映像）を書き換えない。`kind` が `video` のプロジェクト（下の「動画のプロジェクト」）で、人が発生ひとつずつに付けた強さと時刻は `viewer-edits.json`（§3.5）に書き、再生する側が記録に重ねる。`kind` が `game` のプロジェクトでは、Scene で直した強さは cue 表の倍率（イベントと variant）に入り、ゲームへ取り込まれる（§3.5）。撮り直し（`hapbeat-helper scene build`）は記録だけを作り直し、`viewer-edits.json` には触れない。
+- Studio は記録（`viewer-lib.json`・`viewer-data.json`・映像）を書き換えない。例外は `kind` が `video` のプロジェクトで人が発生とイベントを作る操作で、§3.7 の範囲だけ書き換える。`kind` が `video` のプロジェクト（下の「動画のプロジェクト」）で、人が発生ひとつずつに付けた強さと時刻は `viewer-edits.json`（§3.5）に書き、再生する側が記録に重ねる。`kind` が `game` のプロジェクトでは、Scene で直した強さは cue 表の倍率（イベントと variant）に入り、ゲームへ取り込まれる（§3.5）。撮り直し（`hapbeat-helper scene build`）は記録だけを作り直し、`viewer-edits.json` には触れない。
 - 記録する側が `session.json` を直接書いてもよい（§5 のログを使わない）。その場合も `hapbeat-helper scene check` で §7 の突き合わせができる。
 - **動画のプロジェクト**: ゲームの記録を使わず、ある映像（スポーツの中継、VR デモの画面収録など）に触覚を付けるときも、同じ配置（`<プロジェクト>/Saved/HapticViewer/` と §3 の形式）を使う。`viewer-data.json` は記録の出力ではなく、人や AI が書く原本になる。そのプロジェクトでは `viewer-lib.json` に `"kind": "video"` と書き（§3.1）、`Saved/HapticViewer/` の JSON をバージョン管理に入れ、映像は権利と大きさに応じて入れない。
 
@@ -186,6 +186,29 @@ Studio はこの列名からループの cue とレイヤーを組み立てる�
 
 - `studio-scene-ui.json` は Studio のパネル配置などの保存先で、本仕様の対象外。再録画でも消さない。
 - `versions/` は Studio が保存する版（`viewer-edits.json` と cue 表の写し）の置き場で、本仕様の対象外。再生する側は読まない。再録画でも消さない。
+
+### 3.7 動画のプロジェクトで道具が書くもの
+
+`kind` が `video` のプロジェクト（§3.1）には記録する側（ゲーム）が無く、人が Studio で発生とイベント（cue）を作る。このときに限り、Studio などの道具は記録（`viewer-data.json`）と cue 表を次のとおり書き換えてよい。`kind` が `game` のプロジェクトでは、記録はゲームが作るもので、道具は書き換えない（§3.5 の上書きも書かない）。
+
+1. 発生の追加・削除・移動: `viewer-data.json` の `events` を直接書き換える。
+   1-1. 追加した発生は `{ "t", "name", "gain": 1 }`（`hand` などは付けない）。
+   1-2. 移動は、その発生の `t` を書き換える。その発生に当たっていた上書き（§3.5）は、`of.t` を新しい時刻にし、上書きの `t` を外す。
+   1-3. `t` は 0 以上 `frames / fps` 以下。
+2. 発生の付け替え（別のイベントにする）: その発生の `name` を書き換える。当たっていた上書きの `of.name` も合わせる。
+3. 上書きの孤児を作らない: 発生を消したときは、それに当たっていた上書きも同じ書き込みで消す。§3.5 の「当てはまる発生が無い上書きは残す」は、記録を撮り直したときのための規則で、道具が消した発生には当てはめない。
+4. イベント（cue）の追加・改名・削除: cue 表（[`cue-table.md`](cue-table.md)）の `cues` と一緒に書く。
+   4-1. 追加した cue は `{ "label": <表示名>, "haptics": [] }` から始めてよい（`label` は cue-table §4）。
+   4-2. 改名は、`events[].name`・上書きの `of.name`・`viewer-lib.json` の `families[].cues`・`ticks` の名前も同じ書き込みで直す。
+   4-3. 削除は、その cue の発生と、それに当たる上書きも消す。`families[].cues`・`ticks` からも外す。
+5. ファイルの形: JSON は 2 スペースの字下げで、末尾に改行を付け、ASCII の外の文字はそのまま書く（UTF-8）。`events` は `t` の順（同じ `t` は元の順）。差分が読めるよう、変えていない項目の順と値は保つ。
+6. 新規作成（動画から始める）の最小の形:
+   6-1. 動画を `Saved/HapticViewer/` に写す。動画は人が持ち込んだものをそのまま使い、§3.3 の形（H.264・フレームレート一定）でなくても、再生する側で再生できればよい。
+   6-2. `viewer-lib.json`: `{ "schema_version": 1, "title": <動画のファイル名から拡張子を除いたもの>, "project_name": <下の名前>, "paths": { "cues": "haptics/cues.json", "clips": "haptics/clips", "sounds": "haptics/sounds" }, "kind": "video", "families": [] }`。
+   6-3. `project_name` は、動画のファイル名を小文字にし、`a-z`・`0-9` の外の文字の並びを `-` にして、両端の `-` を除いたもの。英字で始まらない・空になるときは `video-<YYYYMMDD-HHMM>`（作った日時）。
+   6-4. `viewer-data.json`: `{ "schema_version": 1, "fps": <動画のフレームレート。読めなければ 30>, "frames": round(動画の長さ × fps), "video": <写した動画のファイル名>, "events": [] }`。
+   6-5. cue 表: `{ "schema_version": 1, "kit": "<project_name>-kit", "clips": {}, "sounds": {}, "cues": {} }`。フォルダ `haptics/clips`・`haptics/sounds` を作る。
+   6-6. 波形エディターで作る素材の作業場は `haptics/editor`（本仕様の対象外）。
 
 ## 4. 記録する側の約束
 

@@ -40,6 +40,7 @@ schema: [`schemas/cue-table.schema.json`](../schemas/cue-table.schema.json)（�
   "cues": {
     "<cue>": {
       "description": "...",
+      "label": "...",                    // 表示名（任意。どの文字でもよい。省略 = cue の名前）
       "loop": false,                     // true = 続いて鳴る cue（撫でる、送りの音など）。§5.6
       "sfx": { "sound": "<Sound>", "volume": 0..2 } | null,
       // pan = 左右比（−1..1、既定 0）、rate = 再生速度（0.25..4、既定 1）。§4.4
@@ -53,6 +54,8 @@ schema: [`schemas/cue-table.schema.json`](../schemas/cue-table.schema.json)（�
   }
 }
 ```
+
+- cue の `label` は、画面に出す名前（「トン」「ボールの跳ね返り」など）。cue の名前（§3）は英小文字に限られるので、人が付ける名前はここに書く。再生する側は使わない。動画のプロジェクトで道具が cue を作るときに書く（[`scene-recording.md`](scene-recording.md) §3.7）。
 
 ### 4.1 `clips`
 

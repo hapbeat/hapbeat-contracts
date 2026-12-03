@@ -114,6 +114,11 @@ class CueTableTests(unittest.TestCase):
         self.V.validate(changed(CUES, ['cues', 'rub', 'haptics', 0, 'panMap', 'intercept'], -1))   # pan may be negative
         self.V.validate(changed(CUES, ['cues', 'rub', 'haptics', 0, 'rateMap', 'points'], [[0.5, 0.25], [1, 4]]))
 
+    def test_label(self):
+        self.V.validate(changed(CUES, ['cues', 'grab', 'label'], 'トン（仮）'))   # any characters
+        self.assertFalse(self.V.is_valid(changed(CUES, ['cues', 'grab', 'label'], '')))
+        self.assertFalse(self.V.is_valid(changed(CUES, ['cues', 'grab', 'label'], 3)))
+
     def test_undecided_and_none(self):
         self.assertNotIn('sfx', CUES['cues']['bite'])
         self.assertIsNone(CUES['cues']['grab']['sfx'])
